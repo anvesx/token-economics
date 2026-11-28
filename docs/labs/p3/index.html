@@ -1,0 +1,1553 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>P3 Harden Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&display=swap">
+<style>
+/* Layout: a bench manual. Sticky lab index on the left, one column of numbered labs on the right; stacks on phones. */
+:root {
+  --bg: #f4f6f9;
+  --panel: #ffffff;
+  --ink: #16202c;
+  --muted: #5b6878;
+  --line: #d9e0e8;
+  --accent: #2448c9;
+  --accent-soft: #e6ecfc;
+  --money: #9a6200;
+  --money-soft: #fbf1dc;
+  --ok: #1f7a4d;
+  --ok-soft: #e3f4ea;
+  --warn: #a43a1f;
+  --warn-soft: #fbe9e3;
+  --code-bg: #0f1722;
+  --code-fg: #dde6f1;
+  --code-dim: #8796a8;
+  --code-hl: #ffd27a;
+  --display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d121a; --panel: #141b26; --ink: #e2e8f0; --muted: #94a2b5; --line: #263245;
+    --accent: #8aa6ff; --accent-soft: #1b2645; --money: #f0bd5e; --money-soft: #2e2512;
+    --ok: #6fcf9a; --ok-soft: #13291e; --warn: #f08f73; --warn-soft: #34190f;
+    --code-bg: #070b11; --code-fg: #dde6f1; --code-dim: #7b8a9e; --code-hl: #ffd27a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d121a; --panel: #141b26; --ink: #e2e8f0; --muted: #94a2b5; --line: #263245;
+  --accent: #8aa6ff; --accent-soft: #1b2645; --money: #f0bd5e; --money-soft: #2e2512;
+  --ok: #6fcf9a; --ok-soft: #13291e; --warn: #f08f73; --warn-soft: #34190f;
+  --code-bg: #070b11; --code-fg: #dde6f1; --code-dim: #7b8a9e; --code-hl: #ffd27a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.6 var(--body);
+  padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; line-height: 1.15; margin: 0; }
+code { font-family: var(--mono); font-size: 0.88em; background: var(--accent-soft); padding: 0.05em 0.35em; border-radius: 4px; overflow-wrap: anywhere; }
+
+.wrap {
+  max-width: 1180px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+/* Header */
+header.top { border-bottom: 1px solid var(--line); background: var(--panel); }
+header.top .wrap { padding-block: 2.2rem 1.8rem; display: grid; gap: 1rem; }
+.eyebrow { font: 600 0.74rem/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+header.top h1 { font-size: clamp(2rem, 4.5vw, 3rem); letter-spacing: -0.01em; }
+header.top p { margin: 0; max-width: 68ch; color: var(--muted); }
+.facts { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; font: 0.82rem/1.4 var(--mono); color: var(--muted); }
+.facts b { color: var(--ink); font-weight: 600; }
+
+/* Layout */
+.grid { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 2.5rem; padding-block: 2rem 4rem; }
+@media (max-width: 860px) { .grid { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; } }
+
+nav.index { position: sticky; top: 1rem; align-self: start; display: grid; gap: 0.75rem; }
+@media (max-width: 860px) { nav.index { position: static; } }
+nav.index .progress { font: 0.8rem/1.3 var(--mono); color: var(--muted); display: grid; gap: 0.4rem; }
+.bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.bar span { display: block; height: 100%; width: 0; background: var(--ok); transition: width 0.25s; }
+nav.index ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: 0.88rem; }
+nav.index li a {
+  display: grid; grid-template-columns: 2.1rem 1fr; gap: 0.4rem; align-items: baseline;
+  padding: 0.3rem 0.5rem; border-radius: 6px; color: var(--ink); text-decoration: none;
+}
+nav.index li a:hover { background: var(--accent-soft); }
+nav.index li a .n { font: 500 0.75rem var(--mono); color: var(--muted); }
+nav.index li.done a { color: var(--muted); }
+nav.index li.done a .n { color: var(--ok); }
+nav.index li.done a .n::before { content: "✓ "; }
+nav.index .group { font: 600 0.7rem/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding: 0.8rem 0.5rem 0.2rem; }
+
+main { display: grid; gap: 1.5rem; min-width: 0; }
+
+/* A lab */
+section.lab { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 1.5rem; display: grid; gap: 1rem; min-width: 0; scroll-margin-top: 1rem; }
+@media (max-width: 520px) { section.lab { padding: 1.1rem; } }
+.lab-head { display: flex; gap: 0.75rem 1rem; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+.lab-head .title { display: grid; gap: 0.35rem; min-width: 0; }
+.lab-head h2 { font-size: 1.55rem; }
+.lab-head .num { font: 600 0.78rem/1 var(--mono); color: var(--accent); letter-spacing: 0.04em; }
+.tags { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.tag { font: 500 0.72rem/1 var(--mono); padding: 0.3rem 0.5rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
+.tag.cost { background: var(--money-soft); color: var(--money); }
+.tag.warn { background: var(--warn-soft); color: var(--warn); }
+label.done-toggle { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.85rem; color: var(--muted); cursor: pointer; user-select: none; padding: 0.3rem 0.1rem; }
+label.done-toggle input { width: 1.05rem; height: 1.05rem; accent-color: var(--ok); }
+.goal { margin: 0; max-width: 72ch; }
+
+ol.steps { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 1.1rem; }
+ol.steps > li { counter-increment: step; display: grid; grid-template-columns: 1.9rem minmax(0, 1fr); gap: 0.25rem 0.6rem; }
+ol.steps > li::before {
+  content: counter(step); font: 600 0.78rem/1.9rem var(--mono); text-align: center;
+  width: 1.9rem; height: 1.9rem; border-radius: 50%; border: 1px solid var(--line); color: var(--muted);
+}
+ol.steps > li > div { display: grid; gap: 0.55rem; min-width: 0; padding-top: 0.15rem; }
+ol.steps p { margin: 0; max-width: 72ch; }
+
+/* Code */
+.code { position: relative; background: var(--code-bg); border-radius: 8px; min-width: 0; }
+.code .term { font: 600 0.68rem/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--code-dim); padding: 0.65rem 0.9rem 0; }
+.code pre { margin: 0; padding: 0.6rem 0.9rem 0.85rem; overflow-x: auto; font: 0.82rem/1.55 var(--mono); color: var(--code-fg); }
+.code pre .c { color: var(--code-dim); }
+.code pre .h { color: var(--code-hl); }
+.code button.copy {
+  position: absolute; top: 0.45rem; right: 0.45rem; font: 500 0.72rem var(--mono);
+  background: transparent; color: var(--code-dim); border: 1px solid #2c3a4d; border-radius: 5px; padding: 0.25rem 0.55rem; cursor: pointer;
+}
+.code button.copy:hover { color: var(--code-fg); border-color: var(--code-dim); }
+.expect { border: 1px dashed var(--line); border-radius: 8px; min-width: 0; }
+.expect .lbl { font: 600 0.68rem/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ok); padding: 0.65rem 0.9rem 0; }
+.expect pre { margin: 0; padding: 0.55rem 0.9rem 0.8rem; overflow-x: auto; font: 0.8rem/1.5 var(--mono); color: var(--ink); }
+
+/* Notes */
+.note { border-radius: 8px; padding: 0.8rem 1rem; font-size: 0.92rem; display: grid; gap: 0.35rem; }
+.note p { margin: 0; max-width: 72ch; }
+.note .k { font: 600 0.68rem/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
+.note.why { background: var(--accent-soft); }
+.note.why .k { color: var(--accent); }
+.note.try { background: var(--ok-soft); }
+.note.try .k { color: var(--ok); }
+.note.careful { background: var(--warn-soft); }
+.note.careful .k { color: var(--warn); }
+.note ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.2rem; }
+
+/* Tables */
+.tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+table { border-collapse: collapse; width: 100%; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+th { font: 600 0.72rem var(--mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); background: var(--bg); }
+td.num { text-align: right; font-family: var(--mono); }
+td.money { color: var(--money); font-weight: 600; }
+
+/* Cost math */
+.math { font: 0.86rem/1.7 var(--mono); background: var(--money-soft); border-radius: 8px; padding: 0.8rem 1rem; overflow-x: auto; }
+.math .total { color: var(--money); font-weight: 600; }
+
+/* Flow diagram */
+.flow { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; font: 0.78rem/1.3 var(--mono); }
+.flow span { padding: 0.35rem 0.55rem; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
+.flow i { color: var(--muted); font-style: normal; }
+.flow span.key { border-color: var(--accent); color: var(--accent); }
+
+footer { color: var(--muted); font-size: 0.82rem; padding-block: 0 3rem; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="eyebrow">Token Economics · Phase 3 · Harden</div>
+    <h1>P3 Harden Lab</h1>
+    <p>Sixteen short hands-on labs that cover what P3 adds: kill switches, per-tenant modes and session canaries, automatic rollback, the admin API with roles and a second approver, retention, three new guardrails (<code>strong_share</code>, <code>anomaly</code>, <code>tier_selector</code>), the ops tooling, and the repo checks. Every lab uses a fake provider and costs nothing. Do the P0 lab first if the gateway, the ledger or virtual keys are new to you.</p>
+    <div class="facts">
+      <span>gateway <b>:8820</b></span>
+      <span>fake provider <b>:8821</b></span>
+      <span>dashboard / admin API <b>:8822</b></span>
+      <span>state <b>~/te-lab-p3/state</b></span>
+      <span>about <b>90–120 min</b></span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap grid">
+  <nav class="index" aria-label="Labs">
+    <div class="progress">
+      <span id="progress-text">0 of 16 labs done</span>
+      <div class="bar" aria-hidden="true"><span id="progress-bar"></span></div>
+    </div>
+    <ol id="toc">
+      <li class="group">Set up</li>
+      <li data-lab="lab-0"><a href="#lab-0"><span class="n">00</span>Four terminals</a></li>
+      <li class="group">Roll out safely</li>
+      <li data-lab="lab-1"><a href="#lab-1"><span class="n">01</span>Kill switches</a></li>
+      <li data-lab="lab-2"><a href="#lab-2"><span class="n">02</span>Tenant modes and canaries</a></li>
+      <li data-lab="lab-3"><a href="#lab-3"><span class="n">03</span>A bad canary, rolled back</a></li>
+      <li data-lab="lab-4"><a href="#lab-4"><span class="n">04</span>Worker, records, billing drill</a></li>
+      <li class="group">Who may change what</li>
+      <li data-lab="lab-5"><a href="#lab-5"><span class="n">05</span>Admin API: tokens and roles</a></li>
+      <li data-lab="lab-6"><a href="#lab-6"><span class="n">06</span>Two-person changes, audit</a></li>
+      <li data-lab="lab-7"><a href="#lab-7"><span class="n">07</span>Retention</a></li>
+      <li class="group">New guardrails</li>
+      <li data-lab="lab-8"><a href="#lab-8"><span class="n">08</span>strong_share</a></li>
+      <li data-lab="lab-9"><a href="#lab-9"><span class="n">09</span>anomaly</a></li>
+      <li data-lab="lab-10"><a href="#lab-10"><span class="n">10</span>tier_selector</a></li>
+      <li class="group">Operating it</li>
+      <li data-lab="lab-11"><a href="#lab-11"><span class="n">11</span>Alerts and runbooks</a></li>
+      <li data-lab="lab-12"><a href="#lab-12"><span class="n">12</span>Load test, backup, restore</a></li>
+      <li class="group">The repo</li>
+      <li data-lab="lab-13"><a href="#lab-13"><span class="n">13</span>Layering and packaging checks</a></li>
+      <li class="group">Wrap up</li>
+      <li data-lab="lab-14"><a href="#lab-14"><span class="n">14</span>Run the tests</a></li>
+      <li data-lab="lab-15"><a href="#lab-15"><span class="n">15</span>Clean up</a></li>
+    </ol>
+  </nav>
+
+  <main>
+
+<!-- ============================================================ LAB 0 -->
+<section class="lab" id="lab-0">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 00</span><h2>Four terminals</h2>
+      <div class="tags"><span class="tag">setup</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-0"> Done</label>
+  </div>
+  <p class="goal">You will run a fake model provider, the gateway, and your own commands side by side. Everything uses its own state folder and ports (8820, 8821, 8822), so a real gateway on 8787 and your real <code>~/.token-economics</code> stay untouched. You need <code>uv</code>, <code>sqlite3</code>, <code>jq</code> and <code>curl</code>. Nothing here calls a real model, and nothing costs money. If you did the P0 lab, the shape is the same; P3 adds a second tenant, a few new helpers and one extra terminal for the admin API.</p>
+  <div class="flow" aria-label="Request path">
+    <span>T3: curl / helpers</span><i>→</i><span class="key">T2: gateway :8820</span><i>→</i><span>T1: fake provider :8821</span><i>…</i><span class="key">ledger.sqlite, decisions.jsonl, kill.json</span>
+  </div>
+  <ol class="steps">
+    <li><div>
+      <p>Install the workspace once, check the tools exist, then check the three lab ports are free. No output from <code>lsof</code> means free.</p>
+      <div class="code"><div class="term">any terminal</div><pre>cd ~/HRMS/token-economics
+uv sync --all-packages
+for t in sqlite3 jq curl; do command -v $t &gt; /dev/null &amp;&amp; echo "found $t" || echo "MISSING $t"; done
+lsof -iTCP:8820 -iTCP:8821 -iTCP:8822 -sTCP:LISTEN</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>found sqlite3
+found jq
+found curl</pre></div>
+    </div></li>
+    <li><div>
+      <p>Open three terminals (T1, T2, T3); a fourth (T4) comes in Lab 05. In <b>each</b> one, go to the repo and load the lab helpers. They set the state folder, the three URLs, and these helpers: <code>cc</code> and <code>cck</code> (a Claude Code-shaped request; <code>cck</code> takes the key and session id as arguments), <code>stats</code>, <code>ledger</code>, <code>decisions</code>, <code>alerts</code>, <code>last</code> and <code>kills</code>.</p>
+      <div class="code"><div class="term">T1, T2 and T3</div><pre>cd ~/HRMS/token-economics
+source docs/labs/p3/lab.sh</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>lab ready: state /Users/you/te-lab-p3/state, gateway http://127.0.0.1:8820, fake provider http://127.0.0.1:8821, dashboard http://127.0.0.1:8822</pre></div>
+    </div></li>
+    <li><div>
+      <p>Start the fake provider. It prints one line for every request it receives. It also remembers the last request exactly as it arrived; the <code>last</code> helper shows it, and that is how you will see what the gateway changed before sending.</p>
+      <div class="code"><div class="term">T1</div><pre>uv run python docs/labs/p0/fake_provider.py --port 8821</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>fake provider on http://127.0.0.1:8821</pre></div>
+    </div></li>
+    <li><div>
+      <p>Start the gateway, sending both providers to the fake.</p>
+      <div class="code"><div class="term">T2</div><pre>TOKEN_ECONOMICS_UPSTREAM_ANTHROPIC=$FAKE TOKEN_ECONOMICS_UPSTREAM_OPENAI=$FAKE \
+  uv run token-economics-gateway --port 8820</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>token-economics gateway on http://127.0.0.1:8820  state: /Users/you/te-lab-p3/state</pre></div>
+    </div></li>
+    <li><div>
+      <p>Issue a key for each of two tenants: <code>devx</code> (caller dhruv) and <code>acme</code> (caller alice). Most labs use both: one tenant gets a policy change, the other shows what it did not touch. The keys are saved in shell variables, so the commands below work as they are.</p>
+      <div class="code"><div class="term">T3</div><pre>export DEVX=$(uv run token-economics key issue --caller dhruv --tenant devx --team platform | head -1)
+export ACME=$(uv run token-economics key issue --caller alice --tenant acme --team core | head -1)
+uv run token-economics key list</pre></div>
+      <div class="expect"><div class="lbl">You should see (ids and times will differ)</div><pre>| id | tenant | team | caller | created | revoked |
+|---|---|---|---|---|---|
+| dbefaff9188fa1a0 | devx | platform | dhruv | 2026-11-24 23:00 |  |
+| e32c06248518118a | acme | core | alice | 2026-11-24 23:00 |  |</pre></div>
+    </div></li>
+    <li><div>
+      <p>Send one Messages call, the way Claude Code does, and check it was priced into the ledger. No policy exists yet, so the gateway only observes.</p>
+      <div class="code"><div class="term">T3</div><pre>cck $DEVX lab-session-1 -d '{"model":"claude-sonnet-5-5","max_tokens":1024,"messages":[{"role":"user","content":"hi"}]}' | tail -1
+ledger
+curl -s $GW/_te/health | jq -c '{status, policy, policy_problems}'</pre></div>
+      <div class="expect"><div class="lbl">You should see (the response id will differ)</div><pre>[HTTP 200]
+response_id           caller  harness      session_id     model              fresh_input  cache_read  cache_write_5m  cache_write_1h  output  cost_estimate_usd
+--------------------  ------  -----------  -------------  -----------------  -----------  ----------  --------------  --------------  ------  -----------------
+msg_lab_39465ec02c62  dhruv   claude_code  lab-session-1  claude-sonnet-5-5  12           50000       1000            2000            420     0.019724         
+{"status":"ok","policy":{},"policy_problems":[]}</pre></div>
+    </div></li>
+  </ol>
+  <div class="note careful"><span class="k">Careful</span><p>If a command seems to touch your real data, check <code>echo $TOKEN_ECONOMICS_STATE_DIR</code> in that terminal. Every lab command reads it. To keep the lab state somewhere else, <code>export LAB_STATE=/some/folder/state</code> before you <code>source</code> the helpers, in every terminal. The ledger keeps its rows across labs on purpose: later labs count on the traffic of earlier ones.</p></div>
+  <div class="note why"><span class="k">Why it matters</span><p>Phase 3 is about turning optimisations on safely: switching them off instantly, trying them on a slice of sessions, and rolling them back when the numbers say so. All of that is files in the state folder (<code>policy.json</code>, <code>kill.json</code>, <code>rollout.json</code>) plus the ledger, and the fake provider lets you see exactly what the provider would have received.</p></div>
+</section>
+
+<!-- ============================================================ LAB 1 -->
+<section class="lab" id="lab-1">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 01 · feature #32</span><h2>Kill switches</h2>
+      <div class="tags"><span class="tag">kill.json</span><span class="tag">no restart</span><span class="tag warn">fails safe</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-1"> Done</label>
+  </div>
+  <p class="goal">Turn on a request rewrite (<code>max_tokens</code>, a cap on output), watch the provider receive the capped body, then kill the feature and watch the provider receive the client's original request on the very next call, with no restart. A kill can cover one tenant or all of them. At the end you break <code>kill.json</code> on purpose and see what each part does with a file it cannot read.</p>
+  <ol class="steps">
+    <li><div>
+      <p>Enable <code>max_tokens</code> in <b>enforced</b> mode with a cap of 4096 for Sonnet 5.5. The CLI edits <code>policy.json</code>; the gateway re-reads it when it changes.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics policy mode max_tokens enforced
+uv run token-economics policy set max_tokens caps '{"claude-sonnet-5-5": 4096}'</pre></div>
+      <div class="expect"><div class="lbl">You should see (the last table of each command)</div><pre>| max_tokens | enforced |  |
+| max_tokens | enforced | {"caps": {"claude-sonnet-5-5": 4096}} |</pre></div>
+    </div></li>
+    <li><div>
+      <p>Send a request that asks for 64,000 output tokens, as the <code>devx</code> tenant. Then ask the fake provider what it actually received. <code>last</code> prints the request exactly as the gateway sent it; <code>jq</code> picks out the body.</p>
+      <div class="code"><div class="term">T3</div><pre>B='{"model":"claude-sonnet-5-5","max_tokens":64000,"messages":[{"role":"user","content":"hi"}]}'
+cck $DEVX devx-1 -d "$B" | tail -1
+last | jq -c .body</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>[HTTP 200]
+{"model":"claude-sonnet-5-5","max_tokens":4096,"messages":[{"role":"user","content":"hi"}]}</pre></div>
+    </div></li>
+    <li><div>
+      <p>The policy engine wrote a line to <code>decisions.jsonl</code>: metadata only (what changed, never the prompt). Do the same as the <code>acme</code> tenant.</p>
+      <div class="code"><div class="term">T3</div><pre>decisions 1 | jq -c '{feature, mode, action, tenant, session_id, changes}'
+cck $ACME acme-1 -d "$B" | tail -1
+last | jq -c .body.max_tokens</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>{"feature":"max_tokens","mode":"enforced","action":"rewritten","tenant":"devx","session_id":"devx-1","changes":["max_tokens 64000-&gt;4096"]}
+[HTTP 200]
+4096</pre></div>
+    </div></li>
+    <li><div>
+      <p>Kill the feature for <code>acme</code> only. <code>policy kills</code> lists the switches; <code>kills</code> (a lab helper) shows the file they live in.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics policy kill max_tokens --tenant acme --reason "lab: acme says output is cut off"
+uv run token-economics policy kills
+kills</pre></div>
+      <div class="expect"><div class="lbl">You should see (times will differ)</div><pre>max_tokens is off for acme
+| feature | tenant | by | since | reason |
+|---|---|---|---|---|
+| max_tokens | acme | cli:you         | 2026-11-24 23:01 | lab: acme says output is cut off |
+{
+  "kills": [
+    {
+      "feature": "max_tokens",
+      "tenant": "acme",
+      "reason": "lab: acme says output is cut off",
+      "by": "cli:you",
+      "ts": "2026-11-24T23:01:01.237643Z"
+    }
+  ]
+}</pre></div>
+    </div></li>
+    <li><div>
+      <p>Same two requests as before, no restart. <code>acme</code> now reaches the provider with the 64,000 it asked for. <code>devx</code> is still capped: the kill was per tenant.</p>
+      <div class="code"><div class="term">T3</div><pre>cck $ACME acme-1 -d "$B" | tail -1
+last | jq -c .body.max_tokens
+cck $DEVX devx-1 -d "$B" | tail -1
+last | jq -c .body.max_tokens</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>[HTTP 200]
+64000
+[HTTP 200]
+4096</pre></div>
+    </div></li>
+    <li><div>
+      <p>Kill it for every tenant (<code>--tenant</code> defaults to <code>*</code>). Now <code>devx</code> reaches the provider unchanged too. A killed feature does nothing, so it also writes no decision line: the last line in the log is still the <code>devx-1</code> rewrite from step 5.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics policy kill max_tokens --reason "lab: kill everywhere"
+cck $DEVX devx-2 -d "$B" | tail -1
+last | jq -c .body.max_tokens
+decisions 1 | jq -c .session_id</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>max_tokens is off for *
+[HTTP 200]
+64000
+"devx-1"</pre></div>
+    </div></li>
+    <li><div>
+      <p>Killing twice is refused with exit code 1. Then remove both switches. The next request is capped again.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics policy kill max_tokens; echo "exit=$?"
+uv run token-economics policy unkill max_tokens
+uv run token-economics policy unkill max_tokens --tenant acme
+uv run token-economics policy kills
+cck $DEVX devx-3 -d "$B" | tail -1
+last | jq -c .body.max_tokens</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>max_tokens was already off for *
+exit=1
+max_tokens is back on for *
+max_tokens is back on for acme
+| feature | tenant | by | since | reason |
+|---|---|---|---|---|
+[HTTP 200]
+4096</pre></div>
+    </div></li>
+    <li><div>
+      <p>Every switch change is in the audit log (the append-only <code>audit</code> table in <code>tenancy.sqlite</code>), with who did it. The CLI records <code>cli:&lt;your user&gt;</code>; auto-rollback (Lab 03) records <code>rollback:&lt;trigger&gt;</code>; the admin API (Lab 05) records <code>admin:&lt;name&gt;</code>.</p>
+      <div class="code"><div class="term">T3</div><pre>sqlite3 -header -column "$TOKEN_ECONOMICS_STATE_DIR/tenancy.sqlite" \
+  "select substr(ts,12,8) as time, actor, action, subject, detail from audit where action like 'kill%'"</pre></div>
+      <div class="expect"><div class="lbl">You should see (users and times will differ)</div><pre>time      actor            action           subject     detail                                                          
+--------  ---------------  ---------------  ----------  ----------------------------------------------------------------
+23:01:01  cli:you          kill_switch_on   max_tokens  {"reason": "lab: acme says output is cut off", "tenant": "acme"}
+23:01:01  cli:you          kill_switch_on   max_tokens  {"reason": "lab: kill everywhere", "tenant": "*"}               
+23:01:02  cli:you          kill_switch_off  max_tokens  {"tenant": "*"}                                                 
+23:01:02  cli:you          kill_switch_off  max_tokens  {"tenant": "acme"}                                              </pre></div>
+    </div></li>
+    <li><div>
+      <p><b>Break the file on purpose.</b> Add one real kill for <code>acme</code>, keep a good copy, then overwrite <code>kill.json</code> with garbage. Send an <code>acme</code> request. The kill that was in force is gone: a file nobody can read means <b>no kills</b>, so the feature is back on and the request is capped. The engine says so in <code>decisions.jsonl</code> as a <code>config_error</code> line.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics policy kill max_tokens --tenant acme --reason "real kill, about to be corrupted"
+cp "$TOKEN_ECONOMICS_STATE_DIR/kill.json" "$TOKEN_ECONOMICS_STATE_DIR.kill.good"
+echo '{"kills": [oops' &gt; "$TOKEN_ECONOMICS_STATE_DIR/kill.json"
+cck $ACME acme-2 -d "$B" | tail -1
+last | jq -c .body.max_tokens
+grep config_error "$TOKEN_ECONOMICS_STATE_DIR/decisions.jsonl"
+curl -s $GW/_te/health | jq -c .policy_problems</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>max_tokens is off for acme
+[HTTP 200]
+4096
+{"ts": "2026-11-24T23:01:03.484676+00:00", "action": "config_error", "detail": "kill.json: ValidationError"}
+[]</pre></div>
+    </div></li>
+    <li><div>
+      <p>Now see what the <b>writers</b> do with the broken file. They refuse to touch it: overwriting a file you cannot read could silently erase real kills. The CLI exits 1 and the file is left exactly as it is.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics policy kill max_tokens --tenant devx 2&gt;&amp;1 | tail -3
+uv run token-economics policy kills &gt; /dev/null 2&gt;&amp;1; echo "policy kills exit=$?"
+cat "$TOKEN_ECONOMICS_STATE_DIR/kill.json"
+uv run token-economics rollout check</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>pydantic_core._pydantic_core.ValidationError: 1 validation error for KillFile
+  Invalid JSON: expected value at line 1 column 12 [type=json_invalid, input_value='{"kills": [oops\n', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.14/v/json_invalid
+policy kills exit=1
+{"kills": [oops
+| feature | canary / control sessions | triggers | action |
+|---|---|---|---|
+|  | 0 / 0 |  | none |
+note: kill.json: 1 validation error for KillFile
+  Invalid JSON: expected value at line 1 column 12 [type=json_invalid, input_value='{"kills": [oops\n', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.14/v/json_invalid</pre></div>
+    </div></li>
+    <li><div>
+      <p>Put the good copy back and remove the test kill.</p>
+      <div class="code"><div class="term">T3</div><pre>cp "$TOKEN_ECONOMICS_STATE_DIR.kill.good" "$TOKEN_ECONOMICS_STATE_DIR/kill.json"
+uv run token-economics policy kills
+uv run token-economics policy unkill max_tokens --tenant acme
+rm "$TOKEN_ECONOMICS_STATE_DIR.kill.good"</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>| feature | tenant | by | since | reason |
+|---|---|---|---|---|
+| max_tokens | acme | cli:you         | 2026-11-24 23:01 | real kill, about to be corrupted |
+max_tokens is back on for acme</pre></div>
+    </div></li>
+  </ol>
+  <div class="note why"><span class="k">Why it matters</span>
+    <ul>
+      <li>A kill is the fastest way to undo an optimisation: no deploy, no restart, and the client's original bytes go out on the next call. A killed feature leaves the request byte for byte as the client sent it; <code>/_lab/last</code> shows the parsed body, and <code>tests/integration/test_rollback.py</code> checks the bytes.</li>
+      <li>Kills are one file written by three kinds of caller (people, the admin API, auto-rollback) through one locked, atomic, audited writer: <code>services/rollout/src/token_economics_svc_rollout/kill.py</code>.</li>
+    </ul>
+  </div>
+  <div class="note careful"><span class="k">Careful: findings from this lab</span>
+    <ul>
+      <li>An unreadable <code>kill.json</code> is treated as "no kills" (ADR 0004), so a corrupted file <b>re-enables</b> a feature that was killed. The gateway logs a <code>config_error</code> line, but <code>/_te/health</code> still says <code>"policy_problems": []</code>; nothing pages anyone.</li>
+      <li>When the CLI refuses, it prints a raw Python traceback (a pydantic <code>ValidationError</code>) rather than a one-line message. The refusal is real (exit 1, file untouched); the message is not friendly.</li>
+    </ul>
+  </div>
+  <div class="note try"><span class="k">Explore</span><p>Read <code>services/rollout/src/token_economics_svc_rollout/kill.py</code> (<code>add</code>, <code>remove</code>, the lock file) and <code>KillFile.killed()</code> in <code>modules/contracts/src/token_economics_contracts/</code>. The tests are in <code>services/rollout/tests/unit/test_kill.py</code>.</p></div>
+</section>
+
+<!-- ============================================================ LAB 2 -->
+<section class="lab" id="lab-2">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 02 · feature #33</span><h2>Per-tenant modes and session canaries</h2>
+      <div class="tags"><span class="tag">tenants</span><span class="tag">canary</span><span class="tag">by session id</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-2"> Done</label>
+  </div>
+  <p class="goal">Two ways to limit who gets a feature, both inside the feature's own section of <code>policy.json</code>. <code>"tenants": {"acme": "off"}</code> overrides the mode for one tenant. <code>"canary": {"share": 0.5, "tenants": ["devx"]}</code> gives the feature only to a slice of <b>sessions</b>. You will see which sessions are in, and that a session stays in.</p>
+  <ol class="steps">
+    <li><div>
+      <p>Switch <code>max_tokens</code> off for <code>acme</code> with a per-tenant mode. <code>policy set</code> takes any key and a JSON value. Same request, two tenants.</p>
+      <div class="code"><div class="term">T3</div><pre>B='{"model":"claude-sonnet-5-5","max_tokens":64000,"messages":[{"role":"user","content":"hi"}]}'
+uv run token-economics policy set max_tokens tenants '{"acme":"off"}' | grep '^| max_tokens'
+cck $ACME acme-1 -d "$B" | tail -1
+last | jq -c .body.max_tokens
+cck $DEVX devx-1 -d "$B" | tail -1
+last | jq -c .body.max_tokens</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>| max_tokens | enforced | {"caps": {"claude-sonnet-5-5": 4096}, "tenants": {"acme": "off"}} |
+[HTTP 200]
+64000
+[HTTP 200]
+4096</pre></div>
+    </div></li>
+    <li><div>
+      <p>Now give the feature to half of the <code>devx</code> sessions. <code>policy canary</code> writes the <code>canary</code> block.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics policy canary max_tokens --share 0.5 --tenants devx | grep '^| max_tokens'
+jq -c .features.max_tokens "$TOKEN_ECONOMICS_STATE_DIR/policy.json"</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>| max_tokens | enforced | {"caps": {"claude-sonnet-5-5": 4096}, "tenants": {"acme": "off"}, "canary": {"share": 0.5, "tenants": ["devx"]}} |
+{"mode":"enforced","caps":{"claude-sonnet-5-5":4096},"tenants":{"acme":"off"},"canary":{"share":0.5,"tenants":["devx"]}}</pre></div>
+    </div></li>
+    <li><div>
+      <p>Which sessions are in? The rule is a hash: <code>canary_slot(session_id, feature)</code> is a number in [0, 1), and a session is in the canary when its slot is below the share. Nothing is random per request, so a session is in or out for its whole life (a mid-session change would break the prompt cache). <code>slot.py</code> calls the same function the gateway uses.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run python docs/labs/p3/slot.py max_tokens 0.5 sess-a sess-b sess-c sess-d sess-e sess-f</pre></div>
+      <div class="expect"><div class="lbl">You should see (this is a pure function, so you get the same numbers)</div><pre>session            slot  canary at share 0.5
+sess-a           0.3689  IN
+sess-b           0.3519  IN
+sess-c           0.5921  out
+sess-d           0.4146  IN
+sess-e           0.5539  out
+sess-f           0.2782  IN</pre></div>
+    </div></li>
+    <li><div>
+      <p>Send <code>sess-a</code> (in) and <code>sess-c</code> (out) twice each, as <code>devx</code>. The same session gets the same answer every time.</p>
+      <div class="code"><div class="term">T3</div><pre>for s in sess-a sess-c sess-a sess-c; do echo -n "$s: "; cck $DEVX $s -d "$B" &gt; /dev/null; last | jq -c .body.max_tokens; done</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>sess-a: 4096
+sess-c: 64000
+sess-a: 4096
+sess-c: 64000</pre></div>
+    </div></li>
+    <li><div>
+      <p>The decisions log marks canary requests with <code>"canary": true</code>. A session outside the canary has no line at all: for it the feature is simply off. Last, the same <code>sess-a</code> id as the <code>acme</code> tenant: <code>acme</code> is neither in the canary's tenant list nor on in its mode, so the feature stays off.</p>
+      <div class="code"><div class="term">T3</div><pre>cck $ACME sess-a -d "$B" | tail -1
+last | jq -c .body.max_tokens
+decisions 3 | jq -c '{session_id, tenant, canary}'</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>[HTTP 200]
+64000
+{"session_id":"devx-1","tenant":"devx","canary":null}
+{"session_id":"sess-a","tenant":"devx","canary":true}
+{"session_id":"sess-a","tenant":"devx","canary":true}</pre></div>
+    </div></li>
+    <li><div>
+      <p>Each feature draws its own slice, because the feature name is part of the hash. Compare the same sessions for <code>rules_router</code>, the feature you will canary in Lab 03.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run python docs/labs/p3/slot.py rules_router 0.5 sess-a sess-b sess-c sess-d sess-e sess-f</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>session            slot  canary at share 0.5
+sess-a           0.8101  out
+sess-b           0.0527  IN
+sess-c           0.9039  out
+sess-d           0.1569  IN
+sess-e           0.2217  IN
+sess-f           0.0275  IN</pre></div>
+    </div></li>
+  </ol>
+  <div class="note why"><span class="k">Why it matters</span><p>The order per request is: killed, then the tenant's mode (else the section's), then the canary slice. A 5% canary exposes only 5% of sessions to a new optimisation, and auto-rollback (Lab 03) needs the other 95% as a control group. It can only compare the two if it can recompute exactly who was in, which is why the slice comes from a pure function of the session id.</p></div>
+  <div class="note careful"><span class="k">Careful</span><p>A request with no session id uses its request id for the slot, so it lands in or out at random each time; rollback ignores ledger rows without a session id. Always send a session id when you test a canary (Claude Code sends <code>x-claude-code-session-id</code>, which is what <code>cck</code> sets).</p></div>
+  <div class="note try"><span class="k">Explore</span><p>Read <code>canary_slot</code> in <code>modules/contracts/src/token_economics_contracts/types.py</code> (a sha256 of <code>feature\0session</code>) and <code>Rollout.for_request</code> in <code>services/policy/src/token_economics_svc_policy/engine.py</code>. Try <code>--share 0</code> and <code>--share 1</code>, and <code>policy canary max_tokens --off</code>.</p></div>
+</section>
+
+<!-- ============================================================ LAB 3 -->
+<section class="lab" id="lab-3">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 03 · features #34, #33, #27</span><h2>A bad canary, rolled back automatically</h2>
+      <div class="tags"><span class="tag">cost trigger</span><span class="tag">rollout.json</span><span class="tag cost">60+ sessions</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-3"> Done</label>
+  </div>
+  <p class="goal">Ship a deliberately bad optimisation to half of one tenant's sessions, send traffic, and let <code>token-economics rollout check</code> notice that canary sessions cost more than control sessions. The check kills the feature itself (<code>by = rollback:cost</code>), and the next request reaches the provider unchanged.</p>
+  <ol class="steps">
+    <li><div>
+      <p>The bad optimisation is a <code>rules_router</code> rule that sends <code>claude-sonnet-5-5</code> to the more expensive <code>claude-opus-5-5</code>. The fake provider answers with whatever model it is sent, so routed sessions are really priced as Opus. First clear Lab 02's canary, then set up the new one for <code>devx</code>.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics policy canary max_tokens --off &gt; /dev/null
+uv run token-economics policy mode max_tokens off &gt; /dev/null
+uv run token-economics policy mode rules_router enforced &gt; /dev/null
+uv run token-economics policy set rules_router rules '[{"when":{"model":"claude-sonnet-5-5"},"model":"claude-opus-5-5","reason":"lab: deliberately bad rule"}]' &gt; /dev/null
+uv run token-economics policy canary rules_router --share 0.5 --tenants devx | grep '^| rules_router'</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>| rules_router | enforced | {"rules": [{"when": {"model": "claude-sonnet-5-5"}, "model": "claude-opus-5-5", "reason": "lab: deliberately bad rule"}], "canary": {"share": 0.5, "tenants": ["devx"]}} |</pre></div>
+    </div></li>
+    <li><div>
+      <p>Check the routing by hand on two sessions. From Lab 02: <code>sess-b</code> is in this canary and <code>sess-a</code> is out. The model the provider receives tells you which side each session is on.</p>
+      <div class="code"><div class="term">T3</div><pre>S='{"model":"claude-sonnet-5-5","max_tokens":1000,"messages":[{"role":"user","content":"hi"}]}'
+for s in sess-a sess-b; do echo -n "$s: "; cck $DEVX $s -d "$S" &gt; /dev/null; last | jq -c .body.model; done</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>sess-a: "claude-sonnet-5-5"
+sess-b: "claude-opus-5-5"</pre></div>
+    </div></li>
+    <li><div>
+      <p>Run the check now, before any real traffic. With too few sessions on either side it says <code>insufficient data</code> and does nothing.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics rollout check</pre></div>
+      <div class="expect"><div class="lbl">You should see (the session counts include your earlier labs)</div><pre>| feature | canary / control sessions | triggers | action |
+|---|---|---|---|
+| rules_router | 3 / 4 | cost: insufficient data, errors: insufficient data, cache_hit: insufficient data, success: n/a, billing: n/a | none |
+note: p95 latency is not measurable: the ledger has no latency</pre></div>
+    </div></li>
+    <li><div>
+      <p>The thresholds live in <code>rollout.json</code>; every key is optional and these are the defaults. A trigger needs at least <code>min_sessions</code> sessions on <b>each</b> side. Lower it in a lab if you do not want to send many requests; this lab keeps 30 and sends enough.</p>
+      <div class="code"><div class="term">T3</div><pre>echo '{"window_hours": 24, "min_sessions": 30, "level": 0.95, "n_boot": 1000}' &gt; "$TOKEN_ECONOMICS_STATE_DIR/rollout.json"
+jq . "$TOKEN_ECONOMICS_STATE_DIR/rollout.json"</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>{
+  "window_hours": 24,
+  "min_sessions": 30,
+  "level": 0.95,
+  "n_boot": 1000
+}</pre></div>
+    </div></li>
+    <li><div>
+      <p>Send the traffic. <code>drive_canary.py</code> uses the same <code>canary_slot</code> function to pick session ids until it has 32 inside the slice and 32 outside, for each of the two tenants, and sends 2 requests per session: 256 requests. Only <code>devx</code> is in the canary's tenant list, so only its sessions are compared. If you picked ids at random, a 50% canary could easily leave one side under 30 sessions.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run python docs/labs/p3/drive_canary.py --feature rules_router --share 0.5 \
+  --canary 32 --control 32 --requests 2 --key devx=$DEVX --key acme=$ACME
+stats</pre></div>
+      <div class="expect"><div class="lbl">You should see (takes a few seconds)</div><pre>devx: 32 canary sessions, 32 control sessions, 2 requests each
+acme: 32 canary sessions, 32 control sessions, 2 requests each
+sent 256 requests: 256 answered 2xx, 0 did not
+{"requests":273,"rows":273,"rewritten":73}</pre></div>
+    </div></li>
+    <li><div>
+      <p>See the effect in the ledger before the check does. The model column is what the provider was asked for, so the routed (canary) sessions are the Opus ones.</p>
+      <div class="code"><div class="term">T3</div><pre>sqlite3 -header -column "$TOKEN_ECONOMICS_STATE_DIR/ledger.sqlite" \
+  "select model, count(*) as rows, count(distinct session_id) as sessions, round(avg(cost_estimate_usd), 6) as avg_per_row from ledger where session_id like 'drive-devx-%' group by model"</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>model              rows  sessions  avg_per_row
+-----------------  ----  --------  -----------
+claude-opus-5-5    64    32        0.038576   
+claude-sonnet-5-5  64    32        0.019718   </pre></div>
+    </div></li>
+    <li><div>
+      <p>Run the check. The cost trigger compares the mean cost per session in each group and fires when a seeded bootstrap interval of the difference (canary minus control) lies wholly above zero. The check kills the feature itself.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics rollout check
+uv run token-economics policy kills</pre></div>
+      <div class="expect"><div class="lbl">You should see (session counts and dollar amounts will differ a little)</div><pre>| feature | canary / control sessions | triggers | action |
+|---|---|---|---|
+| rules_router | 35 / 36 | cost: breach, errors: ok, cache_hit: ok, success: n/a, billing: n/a | killed |
+note: p95 latency is not measurable: the ledger has no latency
+| feature | tenant | by | since | reason |
+|---|---|---|---|---|
+| rules_router | * | rollback:cost | 2026-11-24 23:01 | cost: {"canary_mean_usd": 0.07392, "control_mean_usd": 0.03889, "diff_interval_usd": [0.030105, 0.038958]} |</pre></div>
+    </div></li>
+    <li><div>
+      <p>The promise: no deploy. The very next request from a session that was in the canary now reaches the provider with the model the client asked for.</p>
+      <div class="code"><div class="term">T3</div><pre>cck $DEVX sess-b -d "$S" | tail -1
+last | jq -c .body.model
+sqlite3 -header -column "$TOKEN_ECONOMICS_STATE_DIR/tenancy.sqlite" \
+  "select actor, action, subject from audit where actor like 'rollback:%'"</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>[HTTP 200]
+"claude-sonnet-5-5"
+actor          action          subject     
+-------------  --------------  ------------
+rollback:cost  kill_switch_on  rules_router</pre></div>
+    </div></li>
+  </ol>
+  <div class="note why"><span class="k">Why it matters</span>
+    <ul>
+      <li>An optimisation that looks fine per request can still cost more per session. Comparing canary sessions with control sessions of the <b>same tenants</b>, over the same window, is what makes the comparison fair.</li>
+      <li>The test is the bootstrap interval of the difference, not "canary mean above the control's interval": the latter would fire on about a third of healthy 5% canaries (see the docstring in <code>services/rollout/src/token_economics_svc_rollout/rollback.py</code>).</li>
+      <li>The other triggers (errors, success, cache hit, billing) work the same way; Lab 04 drills billing. Each has one unit test in <code>services/rollout/tests/unit/test_rollback.py</code>.</li>
+    </ul>
+  </div>
+  <div class="note careful"><span class="k">Careful</span>
+    <ul>
+      <li>Rollback splits sessions with <code>canary_slot</code> exactly like the gateway, but it only trusts what is in the ledger. Rows with no session id are ignored, and a tenant whose mode is <code>off</code> is left out of both sides.</li>
+      <li>p95 latency is <b>not</b> checked (the ledger records no latency). The check prints that as a note every time.</li>
+      <li>The thresholds are placeholders. The check runs repeatedly over a sliding window, so false alarms accumulate; keep <code>level</code> high.</li>
+    </ul>
+  </div>
+  <div class="note try"><span class="k">Explore</span><p>Read <code>Rollback._split</code> and <code>_triggers</code> in <code>services/rollout/src/token_economics_svc_rollout/rollback.py</code>, and the bootstrap in <code>modules/stats</code>. The end-to-end drill is <code>tests/integration/test_rollback.py</code>.</p></div>
+</section>
+
+<!-- ============================================================ LAB 4 -->
+<section class="lab" id="lab-4">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 04 · feature #34</span><h2>The worker, the rollback records, and a billing drill</h2>
+      <div class="tags"><span class="tag">token-economics-worker</span><span class="tag">rollbacks.jsonl</span><span class="tag">alerts.jsonl</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-4"> Done</label>
+  </div>
+  <p class="goal">In production nobody types <code>rollout check</code>: the worker runs it on a timer (and retention, Lab 07). You will run one worker tick, read what a rollback leaves behind, then drill the <b>billing</b> trigger by writing a reconciliation file by hand, since the reconciler that would write it is not built yet.</p>
+  <ol class="steps">
+    <li><div>
+      <p>Run one tick. It prints one JSON line with a result per job. <code>rules_router</code> was already killed in Lab 03, so its action is <code>already_killed</code>: a second check never kills twice or alerts twice, even though the cost trigger still reads <code>breach</code>.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics-worker --once | jq -c '{ts, rollback: (.jobs.rollback.result[] | {feature, action, sessions, cost: .triggers.cost.status}), retention: .jobs.retention}'</pre></div>
+      <div class="expect"><div class="lbl">You should see (the timestamp will differ)</div><pre>{"ts":"2026-11-24T23:01:09.913551+00:00","rollback":{"feature":"rules_router","action":"already_killed","sessions":{"canary":35,"control":36},"cost":"breach"},"retention":{"ok":true,"result":{"dropped":0,"files":{}}}}</pre></div>
+    </div></li>
+    <li><div>
+      <p>The rollback from Lab 03 left two records: a line in <code>rollbacks.jsonl</code> (the numbers behind the decision) and an alert of kind <code>rollback</code> in <code>alerts.jsonl</code> (what a pager would watch). Both are metadata only.</p>
+      <div class="code"><div class="term">T3</div><pre>jq -c '{ts, feature, trigger, cost: .numbers.cost}' "$TOKEN_ECONOMICS_STATE_DIR/rollbacks.jsonl"
+alerts | jq -c '{ts, kind, feature, trigger}'</pre></div>
+      <div class="expect"><div class="lbl">You should see (timestamps and dollar amounts will differ)</div><pre>{"ts":"2026-11-24T23:01:09.290771+00:00","feature":"rules_router","trigger":"cost","cost":{"status":"breach","canary_mean_usd":0.07392,"control_mean_usd":0.03889,"diff_interval_usd":[0.030105,0.038958]}}
+{"ts":"2026-11-24T23:01:09.290771+00:00","kind":"rollback","feature":"rules_router","trigger":"cost"}</pre></div>
+    </div></li>
+    <li><div>
+      <p>The billing drill. Give <code>max_tokens</code> a canary again, then write a <code>reconciliation.jsonl</code> line saying the provider billed $130 where the gateway estimated $100: 30% off, over the 5% tolerance. The numbers are made up; nothing in this repo writes this file yet.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics policy mode max_tokens enforced &gt; /dev/null
+uv run token-economics policy canary max_tokens --share 0.5 --tenants devx &gt; /dev/null
+echo '{"date":"2026-11-24","provider":"anthropic","billed_usd":"130.00","estimated_usd":"100.00"}' &gt; "$TOKEN_ECONOMICS_STATE_DIR/reconciliation.jsonl"
+uv run token-economics rollout check
+uv run token-economics policy kills | cut -c1-110</pre></div>
+      <div class="expect"><div class="lbl">You should see (counts will differ)</div><pre>| feature | canary / control sessions | triggers | action |
+|---|---|---|---|
+| max_tokens | 38 / 33 | cost: ok, errors: ok, cache_hit: ok, success: n/a, billing: breach | killed |
+| rules_router | 35 / 36 | cost: breach, errors: ok, cache_hit: ok, success: n/a, billing: breach | already_killed |
+note: p95 latency is not measurable: the ledger has no latency
+| feature | tenant | by | since | reason |
+|---|---|---|---|---|
+| rules_router | * | rollback:cost | 2026-11-24 23:01 | cost: {"canary_mean_usd": 0.07392, "control_mean_usd":
+| max_tokens | * | rollback:billing | 2026-11-24 23:01 | billing: {"gap": 0.3, "date": "2026-11-24", "provider</pre></div>
+    </div></li>
+    <li><div>
+      <p>Billing divergence means pricing itself may be wrong, so it applies to <b>every</b> canaried feature: both rows show <code>billing: breach</code>. <code>max_tokens</code> had no problem of its own and is killed by <code>rollback:billing</code>; <code>rules_router</code> was already killed.</p>
+    </div></li>
+    <li><div>
+      <p>Fix the cause, then re-enable <code>rules_router</code> and check again. <b>It is killed again</b>: the check looks at the last 24 hours of ledger rows, and the bad Opus sessions are still in that window.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics policy unkill rules_router
+uv run token-economics rollout check | grep '^| rules_router'
+uv run token-economics policy kills | cut -c1-70</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>rules_router is back on for *
+| rules_router | 35 / 36 | cost: breach, errors: ok, cache_hit: ok, success: n/a, billing: breach | killed |
+| feature | tenant | by | since | reason |
+|---|---|---|---|---|
+| max_tokens | * | rollback:billing | 2026-11-24 23:01 | billing: {"ga
+| rules_router | * | rollback:cost | 2026-11-24 23:01 | cost: {"canary</pre></div>
+    </div></li>
+    <li><div>
+      <p>Put things back: remove both canaries and the reconciliation file, and clear the kills.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics policy canary rules_router --off &gt; /dev/null
+uv run token-economics policy canary max_tokens --off &gt; /dev/null
+uv run token-economics policy unkill rules_router
+uv run token-economics policy unkill max_tokens
+rm "$TOKEN_ECONOMICS_STATE_DIR/reconciliation.jsonl"
+uv run token-economics rollout check</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>rules_router is back on for *
+max_tokens is back on for *
+| feature | canary / control sessions | triggers | action |
+|---|---|---|---|
+(no feature has a canary)</pre></div>
+    </div></li>
+  </ol>
+  <div class="note why"><span class="k">Why it matters</span><p>A rollback is only useful if it leaves evidence and is easy to explain. <code>rollbacks.jsonl</code> holds the numbers, <code>alerts.jsonl</code> feeds the <code>rollback</code> alert (a page, see Lab 11), and the audit log says who or what flipped the switch. Re-enabling is a human decision: <code>policy unkill</code>, then step through advisory before enforced (<code>docs/runbooks/rollback.md</code>).</p></div>
+  <div class="note careful"><span class="k">Careful</span>
+    <ul>
+      <li>With a canary present but too little data, the worker reports <code>insufficient data</code> and keeps running: it never kills on thin evidence.</li>
+      <li>The worker's retention job is optional and the rollback job is required: without the rollout service the tick fails (exit 1 with <code>--once</code>). See <code>apps/worker/tests/unit/test_worker.py</code>.</li>
+      <li>Run <code>token-economics-worker</code> without <code>--once</code> and it loops every 300 seconds (<code>--interval</code>).</li>
+    </ul>
+  </div>
+  <div class="note try"><span class="k">Explore</span><p>Other triggers, in <code>services/rollout/src/token_economics_svc_rollout/rollback.py</code>: <code>success</code> reads <code>outcomes.jsonl</code> lines of the form <code>{"session_id": "...", "success": true}</code>; <code>errors</code> needs a margin and a significant two-proportion test; <code>cache_hit</code> compares hit rates. Write an <code>outcomes.jsonl</code> and see <code>success</code> change from <code>n/a</code> to <code>insufficient data</code>.</p></div>
+</section>
+
+<!-- ============================================================ LAB 5 -->
+<section class="lab" id="lab-5">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 05 · feature #35</span><h2>Admin API: tokens and roles</h2>
+      <div class="tags"><span class="tag">adm- tokens</span><span class="tag">viewer &lt; operator &lt; admin</span><span class="tag warn">fails closed</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-5"> Done</label>
+  </div>
+  <p class="goal">The dashboard server (<code>token-economics-admin</code>) also serves a JSON API. Without tokens it is the local read-only dashboard. Once any admin token exists, every <code>/api</code> route needs a bearer token with a high enough role: viewer reads, operator also changes kill switches, admin also changes policy and manages tokens. You will see 401, 403 and 200 for each role.</p>
+  <ol class="steps">
+    <li><div>
+      <p>Open a fourth terminal (T4), load the helpers, and start the admin server on port 8822.</p>
+      <div class="code"><div class="term">T4</div><pre>cd ~/HRMS/token-economics
+source docs/labs/p3/lab.sh
+uv run token-economics-admin --port 8822</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>lab ready: state /Users/you/te-lab-p3/state, gateway http://127.0.0.1:8820, fake provider http://127.0.0.1:8821, dashboard http://127.0.0.1:8822
+dashboard: http://127.0.0.1:8822/  (state directory /Users/you/te-lab-p3/state)</pre></div>
+    </div></li>
+    <li><div>
+      <p>No tokens exist yet. Reading works without one; any write is refused, with a message saying why. Define a tiny <code>curl</code> wrapper that appends the HTTP status.</p>
+      <div class="code"><div class="term">T3</div><pre>api() { curl -s -w '\n[HTTP %{http_code}]\n' "$@"; }
+api $ADMIN/api/kills | cut -c1-100
+api -X POST $ADMIN/api/kills -H 'content-type: application/json' -d '{"feature":"max_tokens","reason":"x"}'</pre></div>
+      <div class="expect"><div class="lbl">You should see (the kills listing is empty or holds whatever kills you left)</div><pre>[]
+[HTTP 200]
+{"error":"write routes need admin tokens; none exist yet"}
+[HTTP 403]</pre></div>
+    </div></li>
+    <li><div>
+      <p>Issue four tokens, one per person and role. The command prints the token once and exits; only its hash is stored. The server notices the first token without a restart.</p>
+      <div class="code"><div class="term">T3</div><pre>export ALICE=$(uv run token-economics-admin --issue-admin-token alice --role admin | tail -1)
+export BOB=$(uv run token-economics-admin --issue-admin-token bob --role admin | tail -1)
+export OLIVIA=$(uv run token-economics-admin --issue-admin-token olivia --role operator | tail -1)
+export VERA=$(uv run token-economics-admin --issue-admin-token vera --role viewer | tail -1)
+echo "${ALICE:0:4}… (${#ALICE} characters)"</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>adm-… (36 characters)</pre></div>
+    </div></li>
+    <li><div>
+      <p>Now the same read route that worked a moment ago needs a token. No token or a wrong one is 401. A viewer can read but not write (403: wrong role).</p>
+      <div class="code"><div class="term">T3</div><pre>H='content-type: application/json'
+echo "no token:";       api $ADMIN/api/kills
+echo "wrong token:";    api $ADMIN/api/kills -H "Authorization: Bearer adm-wrong"
+echo "viewer reads:";   api $ADMIN/api/kills -H "Authorization: Bearer $VERA" | tail -1
+echo "viewer writes:";  api -X POST $ADMIN/api/kills -H "Authorization: Bearer $VERA" -H "$H" -d '{"feature":"max_tokens","reason":"x"}'</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>no token:
+{"error":"a valid admin token is required"}
+[HTTP 401]
+wrong token:
+{"error":"a valid admin token is required"}
+[HTTP 401]
+viewer reads:
+[HTTP 200]
+viewer writes:
+{"error":"this needs the operator role"}
+[HTTP 403]</pre></div>
+    </div></li>
+    <li><div>
+      <p>An operator can add and remove kill switches (<code>POST</code> and <code>DELETE</code> on <code>/api/kills</code>), but cannot read the admin tokens. An admin can. The kill is attributed to <code>admin:olivia</code>.</p>
+      <div class="code"><div class="term">T3</div><pre>echo "operator kills:";    api -X POST $ADMIN/api/kills -H "Authorization: Bearer $OLIVIA" -H "$H" -d '{"feature":"max_tokens","tenant":"acme","reason":"lab: operator kill"}'
+uv run token-economics policy kills
+echo "operator unkills:";  api -X DELETE $ADMIN/api/kills -H "Authorization: Bearer $OLIVIA" -H "$H" -d '{"feature":"max_tokens","tenant":"acme"}'
+echo "operator, tokens:";  api $ADMIN/api/admin-tokens -H "Authorization: Bearer $OLIVIA"
+echo "admin, tokens:";     api $ADMIN/api/admin-tokens -H "Authorization: Bearer $ALICE" | jq -c '.[] | {name, role}' 2&gt;/dev/null | head -4</pre></div>
+      <div class="expect"><div class="lbl">You should see (the admin sees the tokens' names and roles, never the secrets)</div><pre>operator kills:
+{"changed":true}
+[HTTP 200]
+| feature | tenant | by | since | reason |
+|---|---|---|---|---|
+| max_tokens | acme | admin:olivia | 2026-11-24 23:01 | lab: operator kill |
+operator unkills:
+{"changed":true}
+[HTTP 200]
+operator, tokens:
+{"error":"this needs the admin role"}
+[HTTP 403]
+admin, tokens:
+{"name":"alice","role":"admin"}
+{"name":"bob","role":"admin"}
+{"name":"olivia","role":"operator"}
+{"name":"vera","role":"viewer"}</pre></div>
+    </div></li>
+    <li><div>
+      <p>The server refuses to listen anywhere but localhost unless <code>--require-auth</code> is given, so an open API can never be exposed by accident. This command only shows the refusal; it exits before it binds anything.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics-admin --host 0.0.0.0 --port 8822; echo "exit=$?"</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>refusing to listen on 0.0.0.0 without --require-auth (the API would be open)
+exit=2</pre></div>
+    </div></li>
+    <li><div>
+      <p>The dashboard page itself is a static file with no data in it; it still loads without a token (its data calls to <code>/api</code> are what need one).</p>
+      <div class="code"><div class="term">T3</div><pre>curl -s -o /dev/null -w '[HTTP %{http_code}]\n' $ADMIN/</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>[HTTP 200]</pre></div>
+    </div></li>
+  </ol>
+  <div class="note why"><span class="k">Why it matters</span><p>The kill switch is the safety valve, so it must be usable by on-call people (operator) without giving them the power to rewrite policy (admin). Tokens are <code>adm-</code> plus random bytes, stored only as hashes, and a refusal never echoes what was presented. Once any token exists the API stays closed even if every token is revoked (<code>test_revoking_every_token_does_not_reopen_the_api</code>).</p></div>
+  <div class="note careful"><span class="k">Careful</span>
+    <ul>
+      <li>Not built: TLS, brute-force limits, a secrets manager. Keep this on localhost.</li>
+      <li>Passing <code>--require-auth</code> lets you listen off localhost, but the traffic is plain HTTP.</li>
+    </ul>
+  </div>
+  <div class="note try"><span class="k">Explore</span><p>All routes and their roles are at the bottom of <code>apps/admin-api/src/token_economics_app_admin_api/app.py</code> (the <code>routes</code> list). <code>apps/admin-api/tests/unit/test_auth.py::test_every_route_by_role</code> checks every one of them. Also try <code>/api/decisions</code>, <code>/api/alerts</code> and <code>/api/summary</code> with the viewer token.</p></div>
+</section>
+
+<!-- ============================================================ LAB 6 -->
+<section class="lab" id="lab-6">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 06 · feature #35</span><h2>Two-person policy changes and the audit log</h2>
+      <div class="tags"><span class="tag">second approver</span><span class="tag">/api/changes</span><span class="tag">/api/audit</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-6"> Done</label>
+  </div>
+  <p class="goal">A policy change through the API is a proposal. An admin proposes it, a <b>different</b> admin approves it, and only then is <code>policy.json</code> written. Every step lands in the audit log.</p>
+  <ol class="steps">
+    <li><div>
+      <p>First look at what the policy file holds now: the sections left over from the earlier labs.</p>
+      <div class="code"><div class="term">T3</div><pre>jq -c '.features | keys' "$TOKEN_ECONOMICS_STATE_DIR/policy.json"</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>["max_tokens","rules_router"]</pre></div>
+    </div></li>
+    <li><div>
+      <p>Alice proposes a policy change. The reply is a change id; nothing is applied yet.</p>
+      <div class="code"><div class="term">T3</div><pre>ID=$(api -X POST $ADMIN/api/changes -H "Authorization: Bearer $ALICE" -H "$H" \
+  -d '{"kind":"policy","payload":{"features":{"turn_cap":{"mode":"advisory","default":60}}}}' | head -1 | jq -r .change_id)
+echo "$ID" | cut -c1-8
+jq -c '.features | keys' "$TOKEN_ECONOMICS_STATE_DIR/policy.json"</pre></div>
+      <div class="expect"><div class="lbl">You should see (the id will differ)</div><pre>chg-e2ee
+["max_tokens","rules_router"]</pre></div>
+    </div></li>
+    <li><div>
+      <p>Alice cannot approve her own change (403). Olivia is an operator, not an admin (403). Bob, a second admin, can: the change is applied, in the same request.</p>
+      <div class="code"><div class="term">T3</div><pre>echo "proposer approves:"; api -X POST $ADMIN/api/changes/$ID/approve -H "Authorization: Bearer $ALICE"
+echo "operator approves:"; api -X POST $ADMIN/api/changes/$ID/approve -H "Authorization: Bearer $OLIVIA"
+echo "second admin approves:"; api -X POST $ADMIN/api/changes/$ID/approve -H "Authorization: Bearer $BOB" | cut -c1-250
+echo "approve again:"; api -X POST $ADMIN/api/changes/$ID/approve -H "Authorization: Bearer $BOB"</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>proposer approves:
+{"error":"the proposer cannot approve their own change"}
+[HTTP 403]
+operator approves:
+{"error":"this needs the admin role"}
+[HTTP 403]
+second admin approves:
+{"change_id":"chg-e2ee8874d8d06a51","kind":"policy","payload":{"features":{"turn_cap":{"default":60,"mode":"advisory"}}},"proposer":"alice","proposed_at":"2026-11-24T23:01:19.452067Z","status":"approved","decided_by":"bob","decided_at":"2026-11-24T23
+[HTTP 200]
+approve again:
+{"error":"change is already approved"}
+[HTTP 409]</pre></div>
+    </div></li>
+    <li><div>
+      <p>Look at the result. <code>policy.json</code> now holds exactly the proposed payload, and the gateway is already using it. The decided change stays in the list with who proposed and who decided.</p>
+      <div class="code"><div class="term">T3</div><pre>cat "$TOKEN_ECONOMICS_STATE_DIR/policy.json"
+curl -s $GW/_te/health | jq -c .policy
+api $ADMIN/api/changes -H "Authorization: Bearer $VERA" | head -1 | jq -c '.[] | {kind, proposer, status, decided_by, applied}'</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>{
+  "features": {
+    "turn_cap": {
+      "default": 60,
+      "mode": "advisory"
+    }
+  }
+}
+{"turn_cap":"advisory"}
+{"kind":"policy","proposer":"alice","status":"approved","decided_by":"bob","applied":true}</pre></div>
+    </div></li>
+    <li><div>
+      <p>The audit log, over the API (any role can read it) and straight from SQLite. Both read the same append-only table. The API shows the latest rows: token issue, the operator's kill and unkill, the proposal and the approval. SQLite lets you filter, here for the automatic kills of Labs 03 and 04 and the change.</p>
+      <div class="code"><div class="term">T3</div><pre>api "$ADMIN/api/audit?limit=6" -H "Authorization: Bearer $VERA" | head -1 | jq -c '.[] | {actor, action, subject}'
+sqlite3 -header -column "$TOKEN_ECONOMICS_STATE_DIR/tenancy.sqlite" \
+  "select actor, action, subject from audit where actor like 'rollback:%' or action like 'change_%'"</pre></div>
+      <div class="expect"><div class="lbl">You should see (ids will differ)</div><pre>{"actor":"cli","action":"admin_token_issued","subject":"8628c6fee5b0d3d1"}
+{"actor":"cli","action":"admin_token_issued","subject":"a2886f276425fa99"}
+{"actor":"admin:olivia","action":"kill_switch_on","subject":"max_tokens"}
+{"actor":"admin:olivia","action":"kill_switch_off","subject":"max_tokens"}
+{"actor":"alice","action":"change_proposed","subject":"chg-e2ee8874d8d06a51"}
+{"actor":"bob","action":"change_approved","subject":"chg-e2ee8874d8d06a51"}
+actor             action           subject             
+----------------  ---------------  --------------------
+rollback:cost     kill_switch_on   rules_router        
+rollback:billing  kill_switch_on   max_tokens          
+rollback:cost     kill_switch_on   rules_router        
+alice             change_proposed  chg-e2ee8874d8d06a51
+bob               change_approved  chg-e2ee8874d8d06a51</pre></div>
+    </div></li>
+  </ol>
+  <div class="note why"><span class="k">Why it matters</span><p>Policy decides what is enforced on everyone's traffic. A rule that a second person must approve it, enforced by the server rather than by convention, is the standard control for config that can change spend or refuse requests. <code>price_book</code> is the other change kind: it is stored and approved the same way, but nothing is applied automatically, because the price book is append-only and has its own path for new rows.</p></div>
+  <div class="note careful"><span class="k">Careful: what really happened to policy.json</span>
+    <ul>
+      <li>An approved change <b>replaces the whole file</b>. The <code>max_tokens</code> and <code>rules_router</code> sections that were there before are gone; only the proposed payload remains. Propose the complete policy you want, not a patch. The canary blocks went with them, which means auto-rollback no longer sees any canaried feature.</li>
+      <li>The approval is written before its row commits; a crash between the two leaves the new policy without the approval record (<code>docs/P3-STATUS.md</code>).</li>
+      <li>The payload is checked to be a non-empty JSON object, not against the policy schema.</li>
+    </ul>
+  </div>
+  <div class="note try"><span class="k">Explore</span><p>The change store is <code>services/tenancy/src/token_economics_svc_tenancy/changes.py</code>; the proposer-cannot-approve rule is in <code>approve()</code>. Try <code>POST /api/changes/&lt;id&gt;/reject</code> on a second proposal and check that <code>policy.json</code> does not change (<code>test_rejected_change_is_not_applied</code>).</p></div>
+</section>
+
+<!-- ============================================================ LAB 7 -->
+<section class="lab" id="lab-7">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 07 · feature #36</span><h2>Retention</h2>
+      <div class="tags"><span class="tag">retention.json</span><span class="tag">per tenant</span><span class="tag">never the ledger</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-7"> Done</label>
+  </div>
+  <p class="goal">The metadata logs grow forever unless something trims them. <code>retention.json</code> says how many days to keep, per tenant, and the worker applies it on every tick. You will plant five old lines in <code>decisions.jsonl</code>, run one tick, and see exactly the expired ones go, while the ledger is untouched.</p>
+  <ol class="steps">
+    <li><div>
+      <p>Keep 7 days by default and only 1 day for <code>acme</code>. Then plant five hand-written lines dated 30, 10, 3, 3 and 2 days ago (two tenants). They are made up, metadata only, and marked <code>lab_old</code>.</p>
+      <div class="code"><div class="term">T3</div><pre>echo '{"default_days": 7, "tenants": {"acme": 1}}' &gt; "$TOKEN_ECONOMICS_STATE_DIR/retention.json"
+uv run python docs/labs/p3/old_decisions.py
+jq -r '[.ts[:10], .tenant, .session_id] | @tsv' "$TOKEN_ECONOMICS_STATE_DIR/decisions.jsonl" | head -7
+wc -l &lt; "$TOKEN_ECONOMICS_STATE_DIR/decisions.jsonl"
+sqlite3 "$TOKEN_ECONOMICS_STATE_DIR/ledger.sqlite" "select count(*) from ledger"</pre></div>
+      <div class="expect"><div class="lbl">You should see (dates, counts and the file path will differ)</div><pre>wrote 5 old lines to the top of decisions.jsonl
+2026-10-25	devx	old-0
+2026-11-14	devx	old-1
+2026-11-21	devx	old-2
+2026-11-21	acme	old-3
+2026-11-22	acme	old-4
+2026-11-24	devx	devx-1
+2026-11-24	acme	acme-1
+      79
+274</pre></div>
+    </div></li>
+    <li><div>
+      <p>Run one worker tick and look only at the retention job. It reports, per file, how many lines it kept and dropped.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics-worker --once | jq -c .jobs.retention</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>{"ok":true,"result":{"dropped":4,"files":{"decisions.jsonl":{"kept":75,"dropped":4},"alerts.jsonl":{"kept":3,"dropped":0},"rollbacks.jsonl":{"kept":3,"dropped":0}}}}</pre></div>
+    </div></li>
+    <li><div>
+      <p>Which went? The 30-day and 10-day <code>devx</code> lines (older than 7 days) and both <code>acme</code> lines (older than 1 day). The 3-day <code>devx</code> line stays. The ledger count is the same as before.</p>
+      <div class="code"><div class="term">T3</div><pre>jq -r '[.ts[:10], .tenant, .session_id] | @tsv' "$TOKEN_ECONOMICS_STATE_DIR/decisions.jsonl" | head -3
+wc -l &lt; "$TOKEN_ECONOMICS_STATE_DIR/decisions.jsonl"
+sqlite3 "$TOKEN_ECONOMICS_STATE_DIR/ledger.sqlite" "select count(*) from ledger"</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>2026-11-21	devx	old-2
+2026-11-24	devx	devx-1
+2026-11-24	acme	acme-1
+      75
+274</pre></div>
+    </div></li>
+  </ol>
+  <div class="note why"><span class="k">Why it matters</span><p>Retention is how you promise tenants that metadata does not live forever. It only touches the metadata logs (<code>decisions</code>, <code>alerts</code>, <code>cache_misses</code>, <code>rejects</code>, <code>switch_pricer</code>, <code>rollbacks</code>, <code>shadow/pairs</code>). The ledger, the price book and the audit log are append-only by project rule and are never touched. Whether the ledger should ever be trimmed is an open decision for the plan owner.</p></div>
+  <div class="note careful"><span class="k">Careful</span>
+    <ul>
+      <li>A line without a parsable <code>ts</code> is kept, and a line without a <code>tenant</code> uses the default days.</li>
+      <li>A broken <code>retention.json</code> makes the job fail loudly (the tick exits 1); it never silently skips.</li>
+      <li>A log line appended in the instant a file is being replaced can be lost (the gateway takes no lock retention can share). Run it when traffic is low.</li>
+    </ul>
+  </div>
+  <div class="note try"><span class="k">Explore</span><p>Read <code>services/tenancy/src/token_economics_svc_tenancy/retention.py</code> and <code>test_old_lines_go_by_tenant_days_and_odd_lines_stay</code> in <code>services/tenancy/tests/unit/test_retention.py</code>. Set <code>"default_days": 0</code> and see the config refused.</p></div>
+</section>
+
+<!-- ============================================================ LAB 8 -->
+<section class="lab" id="lab-8">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 08 · feature #37</span><h2>strong_share: a ceiling on strong-model use</h2>
+      <div class="tags"><span class="tag">per tenant</span><span class="tag">429 or downgrade</span><span class="tag cost">opus vs sonnet</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-8"> Done</label>
+  </div>
+  <p class="goal">A router can be tricked into sending everything to the strongest, most expensive model. <code>strong_share</code> counts, per tenant, how much of the last 24 hours went to strong models, and once that share is over <code>max_share</code> it either refuses strong-model requests (429) or downgrades a new conversation to a cheaper model. It also raises an alert when the share nears the cap.</p>
+  <ol class="steps">
+    <li><div>
+      <p>Switch it on for the <code>acme</code> tenant's traffic: Opus counts as strong, the cap is 50%, and nothing acts before 12 calls (the default is 50; a lab cannot wait for that many). Without <code>downgrade_to</code> it refuses.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics policy set strong_share strong_models '["claude-opus-5-5"]' &gt; /dev/null
+uv run token-economics policy set strong_share min_calls 12 &gt; /dev/null
+uv run token-economics policy set strong_share max_share 0.5 &gt; /dev/null
+uv run token-economics policy mode strong_share enforced | grep '^| strong_share'</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>| strong_share | enforced | {"strong_models": ["claude-opus-5-5"], "min_calls": 12, "max_share": 0.5} |</pre></div>
+    </div></li>
+    <li><div>
+      <p>Send 4 Sonnet calls, then 8 Opus calls, each in its own session. That is 12 calls with a strong share of 8/12 = 0.67, over the cap, but the cap only acts once 12 calls are in the window, and the 12th call is the one that reaches it. All twelve are allowed.</p>
+      <div class="code"><div class="term">T3</div><pre>O='{"model":"claude-opus-5-5","max_tokens":100,"messages":[{"role":"user","content":"hi"}]}'
+S='{"model":"claude-sonnet-5-5","max_tokens":100,"messages":[{"role":"user","content":"hi"}]}'
+for i in 1 2 3 4; do cck $ACME sonnet-$i -d "$S" | tail -1; done | sort | uniq -c
+for i in 1 2 3 4 5 6 7 8; do cck $ACME opus-$i -d "$O" | tail -1; done | sort | uniq -c</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>   4 [HTTP 200]
+   8 [HTTP 200]</pre></div>
+    </div></li>
+    <li><div>
+      <p>The share reached <code>alert_at</code> (default: 0.9 of the cap) with 12 calls in the window, so there is one alert for <code>acme</code> for this UTC day.</p>
+      <div class="code"><div class="term">T3</div><pre>alerts 1 | jq .</pre></div>
+      <div class="expect"><div class="lbl">You should see (the timestamp will differ)</div><pre>{
+  "ts": "2026-11-24T23:01:21.276758+00:00",
+  "kind": "strong_share",
+  "tenant": "acme",
+  "share": 0.6667,
+  "alert_at": 0.45,
+  "max_share": 0.5,
+  "measure": "calls",
+  "window_hours": 24,
+  "calls": 12
+}</pre></div>
+    </div></li>
+    <li><div>
+      <p>Now a new Opus conversation from <code>acme</code> is refused with 429. A request in the middle of a conversation (it already has an assistant turn) is refused too, because there is no <code>downgrade_to</code>. A Sonnet call is fine, and so is the other tenant: its share is counted separately.</p>
+      <div class="code"><div class="term">T3</div><pre>cck $ACME opus-new -d "$O"
+cck $ACME opus-1 -d '{"model":"claude-opus-5-5","max_tokens":100,"messages":[{"role":"user","content":"hi"},{"role":"assistant","content":"hello"},{"role":"user","content":"more"}]}' | tail -1
+cck $ACME sonnet-5 -d "$S" | tail -1
+cck $DEVX opus-devx -d "$O" | tail -1
+decisions 2 | jq -c '{feature, code, action, status, tenant, session_id}'</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>{"type": "error", "error": {"type": "rate_limit_error", "message": "Strong-model share 0.67 is over the cap of 0.50 for this tenant (last 24 h, by calls). Use a cheaper model or ask an admin to raise the cap."}}
+[HTTP 429]
+[HTTP 429]
+[HTTP 200]
+[HTTP 200]
+{"feature":"strong_share","code":"strong_share_exceeded","action":"blocked","status":429,"tenant":"acme","session_id":"opus-new"}
+{"feature":"strong_share","code":"strong_share_exceeded","action":"blocked","status":429,"tenant":"acme","session_id":"opus-1"}</pre></div>
+    </div></li>
+    <li><div>
+      <p>Now choose to downgrade instead of refusing. A new conversation is switched to Sonnet at its first turn (the note says why); a mid-conversation request is left alone, because switching models mid-session would break the prompt cache. Check what the provider received with <code>last</code>.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics policy set strong_share downgrade_to '"claude-sonnet-5-5"' &gt; /dev/null
+cck $ACME opus-new2 -d "$O" | tail -1
+last | jq -c .body.model
+decisions 1 | jq -c '{action, session_id, changes}'
+cck $ACME opus-1 -d '{"model":"claude-opus-5-5","max_tokens":100,"messages":[{"role":"user","content":"hi"},{"role":"assistant","content":"hello"},{"role":"user","content":"more"}]}' | tail -1
+last | jq -c .body.model</pre></div>
+      <div class="expect"><div class="lbl">You should see (the share number in the note comes from the saved counters)</div><pre>[HTTP 200]
+"claude-sonnet-5-5"
+{"action":"rewritten","session_id":"opus-new2","changes":["model claude-opus-5-5-&gt;claude-sonnet-5-5 (strong share 0.67 &gt; 0.50)"]}
+[HTTP 200]
+"claude-opus-5-5"</pre></div>
+    </div></li>
+  </ol>
+  <div class="note why"><span class="k">Why it matters</span><p>Router attacks (an adversarial prefix that pushes a router to the strongest model 73-100% of the time) are a cost risk the other features cannot see, because each request looks fine on its own. A ceiling on the aggregate is the backstop. The ceiling counts calls by default; <code>"measure": "cost"</code> counts spend.</p></div>
+  <div class="note careful"><span class="k">Careful: findings from this lab</span>
+    <ul>
+      <li>With <b>no</b> <code>downgrade_to</code>, requests in the middle of a conversation are refused too (step 4), once the tenant is over its share. <code>docs/FEATURES.md</code> says mid-conversation requests are left alone; that is true only in downgrade mode. <code>docs/P3-STATUS.md</code> notes this.</li>
+      <li>Counts live in memory and in <code>strong_share.json</code>, which is written at most every 30 seconds (and at once on an alert). Changing the feature's config rebuilds it from the file, so the share it reports right after a config change can lag the live count by up to 30 seconds of calls.</li>
+      <li>Refused calls are not counted, so a refusal does not by itself lower the share. Only calls to cheaper models do, or time passing out of the window.</li>
+    </ul>
+  </div>
+  <div class="note try"><span class="k">Explore</span><p><code>features/strong-share/src/token_economics_feat_strong_share/strong_share.py</code> (<code>before</code>, <code>rewrite</code>, <code>after</code>) and its README. Try <code>"measure": "cost"</code>; the tests are in <code>features/strong-share/tests/unit/test_strong_share.py</code>.</p></div>
+</section>
+
+<!-- ============================================================ LAB 9 -->
+<section class="lab" id="lab-9">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 09 · feature #38</span><h2>anomaly: spend far above a caller's own baseline</h2>
+      <div class="tags"><span class="tag">median + MAD</span><span class="tag warn">seeded history</span><span class="tag">block: true</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-9"> Done</label>
+  </div>
+  <p class="goal">For each caller the feature keeps daily spend, takes the <b>median</b> and the <b>MAD</b> (median absolute deviation) of the earlier days, and alerts when today's spend passes <code>median + k × 1.4826 × MAD</code> (and a floor). With <code>block: true</code> it also refuses that caller's calls for the rest of the UTC day.</p>
+  <div class="note careful"><span class="k">Honest note: this lab seeds history</span><p>The baseline needs earlier days with spend (<code>min_days</code>, default 7 days). You cannot make a real gateway produce days of history in a few minutes, so this lab <b>writes four made-up earlier days</b> into <code>anomaly.json</code> with <code>seed_anomaly.py</code> and lowers <code>min_days</code> to 3 and <code>min_usd</code> to $0.20. The alerts below are real behaviour on seeded input. Today's spend, though, is real: each call is priced from the fake provider's usage.</p></div>
+  <ol class="steps">
+    <li><div>
+      <p>Seed history for two callers, dhruv and alice: roughly $0.30 a day, for the four days before today. Do it <b>before</b> switching the feature on, because the feature reads the file when it starts.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run python docs/labs/p3/seed_anomaly.py dhruv 0.30 0.28 0.32 0.30
+uv run python docs/labs/p3/seed_anomaly.py alice 0.30 0.28 0.32 0.30</pre></div>
+      <div class="expect"><div class="lbl">You should see (the dates are the four days before today)</div><pre>seeded 4 earlier days for dhruv: {'2026-11-23': '0.30', '2026-11-22': '0.28', '2026-11-21': '0.32', '2026-11-20': '0.30'}
+seeded 4 earlier days for alice: {'2026-11-23': '0.30', '2026-11-22': '0.28', '2026-11-21': '0.32', '2026-11-20': '0.30'}</pre></div>
+    </div></li>
+    <li><div>
+      <p>Turn Lab 08's feature off, then turn <code>anomaly</code> on with the lowered limits. The baseline is a median of $0.30 and a MAD of $0.01, so the robust threshold is 0.30 + 5 × 1.4826 × 0.01 = $0.374. The default also requires today to be over 1.25 × the median = $0.375, so that is the threshold in force.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics policy mode strong_share off &gt; /dev/null
+uv run token-economics policy set anomaly min_days 3 &gt; /dev/null
+uv run token-economics policy set anomaly min_usd 0.2 &gt; /dev/null
+uv run token-economics policy set anomaly baseline_days 7 &gt; /dev/null
+uv run token-economics policy mode anomaly enforced | grep '^| anomaly'</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>| anomaly | enforced | {"min_days": 3, "min_usd": 0.2, "baseline_days": 7} |</pre></div>
+    </div></li>
+    <li><div>
+      <p>Send 22 Sonnet calls as <code>dhruv</code>, each costing $0.019724, so spend today passes $0.375 on the 20th call (20 × 0.019724 = $0.39448). With <code>block</code> off, it only alerts: all 22 calls are allowed.</p>
+      <div class="code"><div class="term">T3</div><pre>S='{"model":"claude-sonnet-5-5","max_tokens":100,"messages":[{"role":"user","content":"hi"}]}'
+for i in $(seq 1 22); do cck $DEVX an-$i -d "$S" | tail -1; done | sort | uniq -c
+alerts 1 | jq .</pre></div>
+      <div class="expect"><div class="lbl">You should see (the timestamp and day will differ)</div><pre>  22 [HTTP 200]
+{
+  "ts": "2026-11-24T23:01:23.710774+00:00",
+  "kind": "spend_anomaly",
+  "blocking": false,
+  "trigger": "daily",
+  "caller": "dhruv",
+  "day": "2026-11-24",
+  "today_usd": "0.394480",
+  "median_usd": "0.30",
+  "mad_usd": "0.01",
+  "threshold_usd": "0.3750",
+  "history_days": 4,
+  "k": "5"
+}</pre></div>
+    </div></li>
+    <li><div>
+      <p>Now turn blocking on and do the same as <code>alice</code>. The 20th call raises the alert (note <code>"blocking": true</code>), and the 21st is refused with 429 <code>spend_anomaly</code>. The block is for that caller only: <code>dhruv</code> is unaffected.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics policy set anomaly block true | grep '^| anomaly'
+for i in $(seq 1 21); do cck $ACME al-$i -d "$S" | tail -1; done | sort | uniq -c
+alerts 1 | jq -c '{kind, blocking, caller, today_usd, threshold_usd}'
+cck $ACME al-x -d "$S"
+cck $DEVX an-x -d "$S" | tail -1</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>| anomaly | enforced | {"min_days": 3, "min_usd": 0.2, "baseline_days": 7, "block": true} |
+  20 [HTTP 200]
+   1 [HTTP 429]
+{"kind":"spend_anomaly","blocking":true,"caller":"alice","today_usd":"0.394480","threshold_usd":"0.3750"}
+{"type": "error", "error": {"type": "rate_limit_error", "message": "Spend for alice today (UTC) is far above its usual level, so further calls are paused until midnight UTC. Ask an admin to review the alert."}}
+[HTTP 429]
+[HTTP 200]</pre></div>
+    </div></li>
+    <li><div>
+      <p>What the feature keeps is numbers only: daily totals per caller (your seeded days plus today's real spend), and which alerts and blocks fired today.</p>
+      <div class="code"><div class="term">T3</div><pre>jq -c '.callers.alice, .alerted, .blocked' "$TOKEN_ECONOMICS_STATE_DIR/anomaly.json"</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>{"2026-11-23":"0.30","2026-11-22":"0.28","2026-11-21":"0.32","2026-11-20":"0.30","2026-11-24":"0.394480"}
+["alice|daily|2026-11-24","dhruv|daily|2026-11-24"]
+{"alice":"2026-11-24"}</pre></div>
+    </div></li>
+  </ol>
+  <div class="note why"><span class="k">Why it matters</span><p>Budgets catch spend you planned for. An anomaly detector catches the loop, the leaked key, or the runaway agent that stays under every budget but is far from that caller's own normal. Median and MAD are used instead of mean and standard deviation because one bad day would inflate the mean and hide the next anomaly.</p></div>
+  <div class="note careful"><span class="k">Careful</span>
+    <ul>
+      <li>A caller's first <code>min_days</code> days never alert on the daily trigger (the per-session trigger, <code>session_usd</code>, works from day one). Calls with no caller name are not tracked.</li>
+      <li>The defaults (k = 5, min_usd = 5, 14 days) have not been checked against real P0 data; <code>features/anomaly/README.md</code> says to expect to tune them per team.</li>
+    </ul>
+  </div>
+  <div class="note try"><span class="k">Explore</span><p><code>features/anomaly/src/token_economics_feat_anomaly/anomaly.py</code> (<code>_check_daily</code> is the whole method). Set <code>session_usd</code> to 0.05 and send three calls in one session to see the second trigger (<code>trigger: "session"</code>).</p></div>
+</section>
+
+<!-- ============================================================ LAB 10 -->
+<section class="lab" id="lab-10">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 10 · feature #39</span><h2>tier_selector: service tier by rule</h2>
+      <div class="tags"><span class="tag">/v1/responses</span><span class="tag">flex</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-10"> Done</label>
+  </div>
+  <p class="goal">Offline or bulk work can ask the provider for a cheaper service tier. <code>tier_selector</code> is a rewriter: when a rule matches, it sets <code>service_tier</code> on the request. You will set <code>flex</code> for the <code>platform</code> team, on an OpenAI Responses request (the shape the Codex CLI uses), check it in the fake provider, and see that the same rule does nothing for an Anthropic request.</p>
+  <ol class="steps">
+    <li><div>
+      <p>Turn Lab 09's feature off and add the rule. Rules are checked in order and the first match wins; <code>when</code> keys must all match exactly.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics policy mode anomaly off &gt; /dev/null
+uv run token-economics policy set tier_selector rules '[{"when":{"team":"platform"},"service_tier":"flex"}]' &gt; /dev/null
+uv run token-economics policy mode tier_selector enforced | grep '^| tier_selector'</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>| tier_selector | enforced | {"rules": [{"when": {"team": "platform"}, "service_tier": "flex"}]} |</pre></div>
+    </div></li>
+    <li><div>
+      <p>An OpenAI Responses call from <code>dhruv</code> (team <code>platform</code>). The provider receives <code>service_tier: flex</code> that the client never sent.</p>
+      <div class="code"><div class="term">T3</div><pre>curl -s -o /dev/null -w '[HTTP %{http_code}]\n' $GW/v1/responses -H "x-token-economics-key: $DEVX" -H 'session_id: codex-sess-1' -H 'content-type: application/json' -d '{"model":"gpt-5","input":"hi"}'
+last | jq -c .body
+decisions 1 | jq -c '{feature, action, harness, model, changes}'</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>[HTTP 200]
+{"model":"gpt-5","input":"hi","service_tier":"flex"}
+{"feature":"tier_selector","action":"rewritten","harness":"codex","model":"gpt-5","changes":["service_tier -&gt; flex (rule 1)"]}</pre></div>
+    </div></li>
+    <li><div>
+      <p>The same rule on an Anthropic Messages call does nothing: <code>flex</code> is not an allowed value for Anthropic (only <code>auto</code> and <code>standard_only</code>), so nothing is rewritten and no decision line is written. The other cases: a different team does not match, and a request that already sets a tier is left alone unless the rule section sets <code>"override": true</code>.</p>
+      <div class="code"><div class="term">T3</div><pre>cck $DEVX anthropic-1 -d '{"model":"claude-sonnet-5-5","max_tokens":100,"messages":[{"role":"user","content":"hi"}]}' | tail -1
+last | jq -c .body
+curl -s -o /dev/null $GW/v1/responses -H "x-token-economics-key: $ACME" -H 'session_id: codex-sess-2' -H 'content-type: application/json' -d '{"model":"gpt-5","input":"hi"}'
+last | jq -c .body
+curl -s -o /dev/null $GW/v1/responses -H "x-token-economics-key: $DEVX" -H 'session_id: codex-sess-3' -H 'content-type: application/json' -d '{"model":"gpt-5","input":"hi","service_tier":"priority"}'
+last | jq -c .body</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>[HTTP 200]
+{"model":"claude-sonnet-5-5","max_tokens":100,"messages":[{"role":"user","content":"hi"}]}
+{"model":"gpt-5","input":"hi"}
+{"model":"gpt-5","input":"hi","service_tier":"priority"}</pre></div>
+    </div></li>
+    <li><div>
+      <p>See what the ledger made of the rewritten call. OpenAI has no price rows in the book, so these rows have no cost (that is the same for every OpenAI call in these labs).</p>
+      <div class="code"><div class="term">T3</div><pre>ledger harness,session_id,model,cost_estimate_usd | tail -4</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>codex        codex-sess-1     gpt-5                               
+claude_code  anthropic-1      claude-sonnet-5-5  0.019724         
+codex        codex-sess-2     gpt-5                               
+codex        codex-sess-3     gpt-5                               </pre></div>
+    </div></li>
+  </ol>
+  <div class="note why"><span class="k">Why it matters</span><p>The tier is a pricing lever the client never asked for. Applying it by rule, and recording which rule fired (<code>service_tier -&gt; flex (rule 1)</code>), keeps it auditable. Like every rewriter it is off by default, fails open (a broken rule is skipped, never raised), and, when killed or in advisory mode, leaves the original body untouched.</p></div>
+  <div class="note careful"><span class="k">Careful</span>
+    <ul>
+      <li>The tier values are unverified against the live APIs; check them before enforcing. Gemini is not built.</li>
+      <li>A non-standard tier (flex, priority, batch) finds no price row, so the call is stored <b>unpriced</b> (listed in <code>docs/FEATURES.md</code> under known drift).</li>
+      <li>A synchronous request cannot become a Batch API job at the gateway: this feature only picks a tier on the live request.</li>
+    </ul>
+  </div>
+  <div class="note try"><span class="k">Explore</span><p><code>features/tier-selector/src/token_economics_feat_tier_selector/selector.py</code> and <code>providers/openai.py</code>, <code>providers/anthropic.py</code> (the allowed values per provider). Try <code>policy mode tier_selector advisory</code> and look for <code>would_rewrite</code> in <code>decisions</code>; the provider then receives no <code>service_tier</code>.</p></div>
+</section>
+
+<!-- ============================================================ LAB 11 -->
+<section class="lab" id="lab-11">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 11 · feature #40</span><h2>Alerts, owners and runbooks</h2>
+      <div class="tags"><span class="tag">ops/alerts.json</span><span class="tag">docs/runbooks</span><span class="tag warn">19 unowned</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-11"> Done</label>
+  </div>
+  <p class="goal">Everything the gateway can alert on is listed in <code>ops/alerts.json</code>, with a severity, an owner and a runbook. A CI check keeps the list honest. You will run it, see why the P3 exit gate on owners is not met, and open one runbook: the one for the rollback you triggered in Lab 03.</p>
+  <ol class="steps">
+    <li><div>
+      <p>Run the consistency check. It fails when a refusal code or alert kind in the source has no entry, or an entry has no runbook file.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run python tools/check_alerts.py; echo "exit=$?"</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>alerts ok
+exit=0</pre></div>
+    </div></li>
+    <li><div>
+      <p>Look at the list: how many alerts, how severe, and who owns them.</p>
+      <div class="code"><div class="term">T3</div><pre>jq 'length' ops/alerts.json
+jq -r '[.[].severity] | group_by(.) | map("\(.[0]): \(length)") | .[]' ops/alerts.json
+jq -r '[.[].owner] | unique | .[]' ops/alerts.json
+jq -c '.[] | select(.kind == "rollback")' ops/alerts.json</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>19
+info: 6
+page: 4
+ticket: 9
+UNASSIGNED
+{"kind":"rollback","source":"services/rollout: auto-rollback event (kill.json, audit log)","severity":"page","owner":"UNASSIGNED","runbook":"docs/runbooks/rollback.md"}</pre></div>
+    </div></li>
+    <li><div>
+      <p>The P3 gate asks for a named owner per alert. <code>--require-owners</code> turns that into a failing check, and today it fails for all 19.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run python tools/check_alerts.py --require-owners | head -4
+uv run python tools/check_alerts.py --require-owners &gt; /dev/null; echo "exit=$?"</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>ops/alerts.json: gateway_down: owner is UNASSIGNED
+ops/alerts.json: budget_exhausted: owner is UNASSIGNED
+ops/alerts.json: budget_threshold: owner is UNASSIGNED
+ops/alerts.json: unpriced_model: owner is UNASSIGNED
+exit=1</pre></div>
+    </div></li>
+    <li><div>
+      <p>Open the runbook for <code>rollback</code>, the alert Lab 04 put in <code>alerts.jsonl</code>. There are 19 runbooks (the count below includes the README). Every runbook has the same shape: what it means, who is affected, first checks (copyable commands), actions, how to confirm recovery, escalation.</p>
+      <div class="code"><div class="term">T3</div><pre>sed -n 1,12p docs/runbooks/rollback.md
+ls docs/runbooks | wc -l</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre># rollback
+
+Severity: page. Source: services/rollout: auto-rollback event (kill.json, audit log). Owner: see `ops/alerts.json` (currently UNASSIGNED until a person is named).
+
+&gt; The emitting package and CLI verbs were still being built when this runbook was written. Confirm them with `uv run token-economics policy --help`.
+
+State dir below is `$TOKEN_ECONOMICS_STATE_DIR`, default `~/.token-economics`.
+
+## What it means
+
+A feature was switched off automatically because success fell below the floor, cost per success rose above the baseline interval, the hit rate dropped, or billed cost diverged from the estimate. Built in P3; the alert name is reserved here.
+
+      20</pre></div>
+    </div></li>
+  </ol>
+  <div class="note why"><span class="k">Why it matters</span><p>An alert nobody owns is a log line. P3's gate says "a named owner for each alert"; the check exists so that gate can be turned on in CI (<code>--require-owners</code>) the day the plan owner names people. Today it cannot pass, and that is the point of showing it.</p></div>
+  <div class="note careful"><span class="k">Careful: doc and code mismatches</span>
+    <ul>
+      <li><code>docs/runbooks/rollback.md</code> still says "The emitting package and CLI verbs were still being built when this runbook was written", and describes the cost trigger as "cost per success". They are built, and the code compares mean cost per <b>session</b> (<code>docs/FEATURES.md</code> lists the first of these under known drift).</li>
+      <li>The same runbook's suggested audit query (<code>select ... from audit order by ts desc limit 20</code>) does show rollback kills as <code>rollback:cost</code>, as in Lab 03.</li>
+    </ul>
+  </div>
+  <div class="note try"><span class="k">Explore</span><p>Open <code>docs/runbooks/README.md</code> for the table of all 19, and <code>tools/check_alerts.py</code> with its tests in <code>tools/tests/test_check_alerts.py</code> (<code>test_the_real_repository_alerts_file_is_consistent</code> runs it on the real file).</p></div>
+</section>
+
+<!-- ============================================================ LAB 12 -->
+<section class="lab" id="lab-12">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 12 · feature #40</span><h2>Load test, backup and restore</h2>
+      <div class="tags"><span class="tag">tools/loadtest.py</span><span class="tag">tools/backup.py</span><span class="tag warn">finding</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-12"> Done</label>
+  </div>
+  <p class="goal">Two operational questions. How much latency does the gateway add, and does it lose or double any ledger row under load? And can you get your data back? The load test starts its own fake provider and gateway on free ports with a scratch state folder, so it does not touch your lab state or the gateway in T2.</p>
+  <ol class="steps">
+    <li><div>
+      <p>See what the load test can do. Then run a small one: 200 requests, 5 at a time. It sends the same requests straight to the fake provider and then through the gateway, and reports the difference per percentile. It takes about 5 seconds.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run python tools/loadtest.py --help | head -4
+uv run python tools/loadtest.py --requests 200 --concurrency 5</pre></div>
+      <div class="expect"><div class="lbl">You should see (your numbers will differ; the ledger line should not)</div><pre>usage: loadtest.py [-h] [--requests REQUESTS] [--concurrency CONCURRENCY]
+                   [--stream] [--policy POLICY] [--out OUT]
+                   [--budget-ms BUDGET_MS] [--delay-ms DELAY_MS]
+                   [--chunks CHUNKS] [--chunk-delay-ms CHUNK_DELAY_MS]
+requests=200 concurrency=5 stream=False provider_delay=20.0ms
+
+| ms | direct p50 | direct p95 | direct p99 | gateway p50 | gateway p95 | gateway p99 | added p50 | added p95 | added p99 |
+|---|---|---|---|---|---|---|---|---|---|
+| ttfb | 22.8 | 27.6 | 32.5 | 30.7 | 36.4 | 43.1 | 7.9 | 8.8 | 10.6 |
+| total | 23.6 | 28.7 | 34.4 | 32.4 | 38.4 | 45.4 | 8.9 | 9.6 | 10.9 |
+
+throughput: direct 204 rps, gateway 153 rps
+errors: direct 0, gateway 0
+ledger rows 300 (distinct 300), expected 300: ok</pre></div>
+    </div></li>
+    <li><div>
+      <p>Read it. The <code>added</code> columns are gateway minus direct. The last line is the one that matters for correctness: exactly one ledger row per request (300 = the 200 requests plus the 100-request warm-up), no duplicates. <code>--budget-ms 15</code> would make the run exit 1 when added p95 time to first byte is over 15 ms; that budget is a proposal waiting for an owner (<code>docs/ops/load-test.md</code>).</p>
+    </div></li>
+    <li><div>
+      <p>Back up the lab state <b>while the gateway is running</b>. The tool takes SQLite online snapshots and plain copies of the JSON and JSONL files, with a sha256 manifest, and the doc says this is safe with the gateway up. Then verify the copy against the manifest.</p>
+      <div class="code"><div class="term">T3</div><pre>export BK="$(dirname "$TOKEN_ECONOMICS_STATE_DIR")/backup"
+uv run python tools/backup.py backup "$TOKEN_ECONOMICS_STATE_DIR" "$BK-live" | tail -1
+uv run python tools/backup.py verify "$BK-live"; echo "exit=$?"</pre></div>
+      <div class="expect"><div class="lbl">You should see on a fresh lab state (a finding, see the next step)</div><pre>backed up 16 files to /Users/you/te-lab-p3/backup-live
+shadow/ledger.sqlite-shm: sha256 does not match the manifest
+exit=1</pre></div>
+    </div></li>
+    <li><div>
+      <p>This backup <b>cannot be verified</b>, and so cannot be restored: <code>restore</code> verifies first and refuses. The gateway keeps a shadow ledger open under <code>shadow/</code>, and the tool plain-copies everything under <code>shadow/</code>, including that database's live <code>-wal</code> and <code>-shm</code> files. My reading is that opening the copy to count its rows changes its <code>-shm</code> file, so the hash no longer matches. It failed in all three of my runs from a fresh state folder. On a later run against a state folder whose shadow database already existed from an earlier gateway run, it passed, so it depends on the state of those files. Stop the gateway (Ctrl-C in T2, or the command below) and take the backup again, which is anyway what the restore procedure in <code>docs/ops/disaster-recovery.md</code> asks for.</p>
+      <div class="code"><div class="term">T3</div><pre>pkill -f 'token-economics-gateway --port 8820'; sleep 2
+uv run python tools/backup.py backup "$TOKEN_ECONOMICS_STATE_DIR" "$BK" | tail -1
+uv run python tools/backup.py verify "$BK"; echo "exit=$?"</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>backed up 16 files to /Users/you/te-lab-p3/backup
+backup ok
+exit=0</pre></div>
+    </div></li>
+    <li><div>
+      <p>Restore into an empty folder and check it. The tool refuses a folder that is not empty, so a restore can never overwrite live data. Compare the ledger row counts and list the keys.</p>
+      <div class="code"><div class="term">T3</div><pre>export RESTORED="$(dirname "$TOKEN_ECONOMICS_STATE_DIR")/restored"
+uv run python tools/backup.py restore "$BK" "$RESTORED"
+uv run python tools/backup.py restore "$BK" "$RESTORED"; echo "exit=$?"
+sqlite3 "$RESTORED/ledger.sqlite" "select count(*) from ledger"
+sqlite3 "$TOKEN_ECONOMICS_STATE_DIR/ledger.sqlite" "select count(*) from ledger"
+TOKEN_ECONOMICS_STATE_DIR="$RESTORED" uv run token-economics key list</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>restored into /Users/you/te-lab-p3/restored
+/Users/you/te-lab-p3/restored is not empty: restore never overwrites a state dir
+exit=1
+337
+337
+| id | tenant | team | caller | created | revoked |
+|---|---|---|---|---|---|
+| dbefaff9188fa1a0 | devx | platform | dhruv | 2026-11-24 23:00 |  |
+| e32c06248518118a | acme | core | alice | 2026-11-24 23:00 |  |</pre></div>
+    </div></li>
+    <li><div>
+      <p>Corrupt a copy of the backup and see verification catch it.</p>
+      <div class="code"><div class="term">T3</div><pre>cp -r "$BK" "$BK-bad"
+echo x &gt;&gt; "$BK-bad/ledger.sqlite"
+uv run python tools/backup.py verify "$BK-bad"; echo "exit=$?"</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>ledger.sqlite: sha256 does not match the manifest
+exit=1</pre></div>
+    </div></li>
+  </ol>
+  <div class="note why"><span class="k">Why it matters</span><p>The ledger and the price book are append-only, so a backup is a complete history up to its moment and a restore never needs a merge. The restore drill (<code>tools/tests/test_backup.py</code>) writes rows while it backs up and checks that every row written before the backup survives. The disaster-recovery doc (<code>docs/ops/disaster-recovery.md</code>) has the procedure and proposed targets: RPO 1 hour for the ledger and audit, RTO 30 minutes. They are proposals; the plan owner has not accepted them and no scheduled backup exists.</p></div>
+  <div class="note careful"><span class="k">Careful</span>
+    <ul>
+      <li><b>Finding:</b> the drill test passes because its <code>shadow/</code> folder holds a plain file, not a live SQLite database. A backup taken from a running gateway that has a shadow ledger (the gateway creates <code>shadow/ledger.sqlite</code> by itself) can fail verification, as step 3 shows. The likely place for a fix is <code>tools/backup.py</code> (<code>_sources</code> copies every file under <code>shadow/</code> as it is, <code>-wal</code> and <code>-shm</code> included); this lab does not change product code, and I did not isolate the cause further.</li>
+      <li>The load test runs the load generator, the fake provider and the gateway in <b>one Python process</b>. At concurrency 5 the numbers are the gateway's overhead; at concurrency 50 they are mostly queueing in the harness. Re-run with the gateway in its own process before trusting a budget (<code>docs/P3-STATUS.md</code>).</li>
+      <li>Restoring means: stop the gateway and admin app, move the damaged state folder aside (never delete it), restore into an empty folder, start the gateway and check <code>/_te/health</code>. Rows written after the backup are gone from the restored ledger.</li>
+    </ul>
+  </div>
+  <div class="note try"><span class="k">Explore</span><p>Run <code>uv run python tools/loadtest.py --requests 100 --concurrency 5 --stream --delay-ms 100</code> (about 3 seconds). Read <code>docs/ops/load-test.md</code> for the measured table and <code>tools/tests/test_backup.py</code> for the drill. Do not point <code>backup.py backup</code> at <code>~/.token-economics</code> unless you mean to.</p></div>
+</section>
+
+<!-- ============================================================ LAB 13 -->
+<section class="lab" id="lab-13">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 13 · feature #41</span><h2>Repo engineering: layering, surface, extractable</h2>
+      <div class="tags"><span class="tag">tools/check_*.py</span><span class="tag">import-linter</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-13"> Done</label>
+  </div>
+  <p class="goal">The repo is split into packages of five kinds (contracts, modules, features, services, apps) that import in one direction only. These tools are what keep it that way, and what let every package ship alone. They need no servers and print nothing when they pass.</p>
+  <ol class="steps">
+    <li><div>
+      <p>Layering: does every package import only what its <code>deps</code> entry in <code>plan/model/layout.json</code> allows? Then the same rules as an import-linter contract, and the public surface check (each <code>__init__.py</code> has an exact <code>__all__</code>).</p>
+      <div class="code"><div class="term">T3</div><pre>uv run python tools/check_layering.py; echo "layering exit=$?"
+uv run lint-imports | tail -3
+uv run python tools/check_surface.py; echo "surface exit=$?"</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>layering exit=0
+Nobody reaches into the private modules of svc-tenancy KEPT
+
+Contracts: 45 kept, 0 broken.
+surface exit=0</pre></div>
+    </div></li>
+    <li><div>
+      <p>Extractable: install one package in a fresh virtual environment, with only its declared dependencies, and run its tests. If a feature secretly imports another one, this is where it breaks. Use a small package; it takes about 4 seconds. Without arguments it does every package, which takes minutes.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run python tools/check_extractable.py feat-strong-share</pre></div>
+      <div class="expect"><div class="lbl">You should see (seconds will differ)</div><pre>package            status  seconds  detail
+feat-strong-share  ok          2.6  17 passed in 0.93s</pre></div>
+    </div></li>
+    <li><div>
+      <p>Which packages does a change touch? <code>affected.py</code> lists them, plus everything that depends on them. <code>--all</code> lists every package; a diff against a base ref lists only the touched ones, and a change under <code>tools/</code>, <code>.github/</code> or the root <code>pyproject.toml</code> means all of them. When this lab was written, <code>HEAD~2</code> was a change to docs only (no package affected) and <code>HEAD~3</code> included a CI file (all packages); your checkout will give other numbers.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run python tools/affected.py --all | wc -l
+uv run python tools/affected.py --all --dirs | head -3
+uv run python tools/affected.py HEAD~2 | wc -l
+uv run python tools/affected.py HEAD~3 | wc -l</pre></div>
+      <div class="expect"><div class="lbl">You should see (counts depend on your checkout)</div><pre>      36
+apps/admin-api
+apps/cli
+apps/gateway
+       0
+      36</pre></div>
+    </div></li>
+    <li><div>
+      <p>PR titles follow Conventional Commits with a folder scope; the check is stdlib only, so CI runs it without installing anything.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run python tools/check_pr_title.py "feat(rollout): add a canary"; echo "exit=$?"
+uv run python tools/check_pr_title.py "added stuff"; echo "exit=$?"</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>exit=0
+PR title must look like `type(scope): summary`, got: 'added stuff'
+exit=1</pre></div>
+    </div></li>
+    <li><div>
+      <p><b>Read, do not run:</b> <code>tools/new_package.py</code> scaffolds a new package. <code>uv run python tools/new_package.py feat-foo "Does foo"</code> reads the key <code>feat-foo</code> from <code>plan/model/layout.json</code> (the plan is the source of truth and is not edited by the tool), and creates the folder named there with its own <code>pyproject.toml</code>, README, CHANGELOG, <code>src/</code> and <code>tests/</code>, wired with the <code>deps</code> from the layout. It never overwrites an existing file. It always writes inside the repo, so this lab does not run it; running it would leave a new package in your working tree.</p>
+    </div></li>
+  </ol>
+  <div class="note why"><span class="k">Why it matters</span><p>"Each package ships alone" only stays true if something fails the day it stops being true. These checks run in CI; the exit gates for P3 also lean on them (<code>docs/P3-STATUS.md</code>: layering with 45 contracts kept, surface, every package passes alone).</p></div>
+  <div class="note careful"><span class="k">Careful</span>
+    <ul>
+      <li><code>check_layering.py --write-importlinter</code> rewrites the import-linter config in the repo. Run it only when you changed <code>layout.json</code> on purpose.</li>
+      <li>A package that is allowed to import another via <code>deps</code> is a decision in the plan, not in the code. If a check fails, fix the import first; change the plan only if the architecture should change.</li>
+    </ul>
+  </div>
+  <div class="note try"><span class="k">Explore</span><p>Read <code>tools/check_layering.py</code> (it builds the allowed-import table from <code>layout.json</code>) and <code>tools/_layout.py</code>, which <code>affected.py</code> and <code>new_package.py</code> share. Tests for each tool are in <code>tools/tests/</code>.</p></div>
+</section>
+
+<!-- ============================================================ LAB 14 -->
+<section class="lab" id="lab-14">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 14</span><h2>Run the tests</h2>
+      <div class="tags"><span class="tag">pytest</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-14"> Done</label>
+  </div>
+  <p class="goal">Everything you did by hand is also an automated test. Run them, then read the ones in the table next to the lab that covers the same behaviour. The two integration tests start a real gateway on local ports, so they need the lab ports free of anything but your own servers; they pick free ports themselves.</p>
+  <ol class="steps">
+    <li><div>
+      <p>The unit tests of every P3 package: rollout (kill switches, rollback triggers), tenancy (admin tokens, changes, retention), the worker, the admin API, and the three P3 features.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run pytest -q services/rollout services/tenancy apps/worker apps/admin-api features/strong-share features/anomaly features/tier-selector 2&gt;&amp;1 | tail -1</pre></div>
+      <div class="expect"><div class="lbl">You should see (the timing will differ)</div><pre>158 passed, 1 warning in 6.38s</pre></div>
+    </div></li>
+    <li><div>
+      <p>The integration tests. <code>test_rollback.py</code> is the end-to-end drill: a real gateway with a rewrite on, a canary that gets rolled back, and a next request that reaches the provider unchanged (Labs 01 and 03). <code>test_security.py</code> sends provider keys, OAuth tokens, virtual keys and prompt text through the real gateway, with a rewrite and shadow on, and checks they appear in no file of the state folder.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run pytest -q tests/integration/test_rollback.py tests/integration/test_security.py 2&gt;&amp;1 | tail -1</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>3 passed in 1.39s</pre></div>
+    </div></li>
+    <li><div>
+      <p>The tool tests: backup drill, alerts check and load test.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run pytest -q tools/tests/test_backup.py tools/tests/test_check_alerts.py tools/tests/test_loadtest.py 2&gt;&amp;1 | tail -1</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>16 passed in 2.43s</pre></div>
+    </div></li>
+    <li><div>
+      <p>Which test covers which lab. Run one with <code>uv run pytest -q &lt;path&gt;::&lt;name&gt;</code>.</p>
+      <div class="tbl"><table>
+        <thead><tr><th>Test</th><th>File</th><th>Lab</th></tr></thead>
+        <tbody>
+          <tr><td><code>test_a_kill_is_written_once_audited_and_removed</code></td><td>services/rollout/tests/unit/test_kill.py</td><td>01</td></tr>
+          <tr><td><code>test_a_broken_kill_file_is_never_overwritten</code></td><td>services/rollout/tests/unit/test_kill.py</td><td>01</td></tr>
+          <tr><td><code>test_a_rollback_drill_reverts_a_bad_optimisation_without_a_deploy</code></td><td>tests/integration/test_rollback.py</td><td>01, 03</td></tr>
+          <tr><td><code>test_the_canary_and_control_are_limited_to_the_listed_tenants_with_mode_on</code></td><td>services/rollout/tests/unit/test_rollback.py</td><td>02, 03</td></tr>
+          <tr><td><code>test_a_canary_that_costs_more_than_the_control_interval_is_killed</code></td><td>services/rollout/tests/unit/test_rollback.py</td><td>03</td></tr>
+          <tr><td><code>test_too_few_sessions_is_insufficient_data_and_no_action</code></td><td>services/rollout/tests/unit/test_rollback.py</td><td>03</td></tr>
+          <tr><td><code>test_thresholds_come_from_rollout_json</code></td><td>services/rollout/tests/unit/test_rollback.py</td><td>03</td></tr>
+          <tr><td><code>test_billed_far_from_estimated_kills_every_canaried_feature</code></td><td>services/rollout/tests/unit/test_rollback.py</td><td>04</td></tr>
+          <tr><td><code>test_a_second_check_does_not_kill_again_or_alert_twice</code></td><td>services/rollout/tests/unit/test_rollback.py</td><td>04</td></tr>
+          <tr><td><code>test_a_tick_runs_rollback_and_retention_and_reports_both</code></td><td>apps/worker/tests/unit/test_worker.py</td><td>04, 07</td></tr>
+          <tr><td><code>test_a_canary_with_more_errors_than_the_margin_is_killed</code>, <code>test_a_cache_hit_rate_drop_is_killed</code>, <code>test_a_success_rate_below_the_floor_is_killed_only_when_outcomes_exist</code></td><td>services/rollout/tests/unit/test_rollback.py</td><td>04 (the triggers not drilled by hand)</td></tr>
+          <tr><td><code>test_every_route_by_role</code></td><td>apps/admin-api/tests/unit/test_auth.py</td><td>05</td></tr>
+          <tr><td><code>test_listening_off_localhost_without_require_auth_refuses_to_start</code></td><td>apps/admin-api/tests/unit/test_auth.py</td><td>05</td></tr>
+          <tr><td><code>test_revoking_every_token_does_not_reopen_the_api</code></td><td>apps/admin-api/tests/unit/test_auth.py</td><td>05</td></tr>
+          <tr><td><code>test_policy_change_needs_a_second_admin_and_applies_once</code></td><td>apps/admin-api/tests/unit/test_auth.py</td><td>06</td></tr>
+          <tr><td><code>test_kill_switch_add_and_remove_are_attributed_to_the_admin</code></td><td>apps/admin-api/tests/unit/test_auth.py</td><td>01, 05</td></tr>
+          <tr><td><code>test_old_lines_go_by_tenant_days_and_odd_lines_stay</code></td><td>services/tenancy/tests/unit/test_retention.py</td><td>07</td></tr>
+          <tr><td><code>test_strong_request_over_the_share_is_refused_with_429</code></td><td>features/strong-share/tests/unit/test_strong_share.py</td><td>08</td></tr>
+          <tr><td><code>test_downgrade_rewrites_at_conversation_start_with_a_note</code>, <code>test_downgrade_leaves_mid_session_requests_alone</code></td><td>features/strong-share/tests/unit/test_strong_share.py</td><td>08</td></tr>
+          <tr><td><code>test_spend_far_above_the_baseline_alerts_once_per_day</code></td><td>features/anomaly/tests/unit/test_anomaly.py</td><td>09</td></tr>
+          <tr><td><code>test_block_refuses_the_caller_for_the_rest_of_the_utc_day</code></td><td>features/anomaly/tests/unit/test_anomaly.py</td><td>09</td></tr>
+          <tr><td><code>test_matching_rule_sets_the_tier_and_notes_the_rule</code>, <code>test_value_not_allowed_for_the_provider_is_not_applied</code></td><td>features/tier-selector/tests/unit/test_tier_selector.py</td><td>10</td></tr>
+          <tr><td><code>test_the_real_repository_alerts_file_is_consistent</code></td><td>tools/tests/test_check_alerts.py</td><td>11</td></tr>
+          <tr><td><code>test_small_load_writes_exactly_one_ledger_row_per_successful_request</code></td><td>tools/tests/test_loadtest.py</td><td>12</td></tr>
+          <tr><td><code>test_dr_drill_restores_every_ledger_row_written_before_the_backup_while_the_gateway_keeps_writing</code>, <code>test_restore_refuses_a_state_dir_that_is_not_empty</code></td><td>tools/tests/test_backup.py</td><td>12</td></tr>
+          <tr><td><code>test_no_secret_or_prompt_text_is_in_any_file_the_gateway_wrote</code></td><td>tests/integration/test_security.py</td><td>all (the privacy rule)</td></tr>
+          <tr><td><code>test_admin_tokens_are_stored_hashed_and_a_revoked_token_is_refused</code></td><td>tests/integration/test_security.py</td><td>05</td></tr>
+        </tbody>
+      </table></div>
+    </div></li>
+  </ol>
+  <div class="note try"><span class="k">Explore</span><p>Run the whole suite with <code>uv run pytest -q</code> (every package plus <code>tests/integration</code>, which uses real local ports), and <code>uv run ruff check . &amp;&amp; for d in modules/*/src features/*/src services/*/src apps/*/src tools; do uv run mypy $d; done</code> for the type check. <code>docs/P3-STATUS.md</code> lists the counts the branch last reported.</p></div>
+</section>
+
+<!-- ============================================================ LAB 15 -->
+<section class="lab" id="lab-15">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 15</span><h2>Clean up</h2>
+      <div class="tags"><span class="tag">stop servers</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-15"> Done</label>
+  </div>
+  <p class="goal">Stop the three servers and remove the lab folder. Your real <code>~/.token-economics</code> was never used.</p>
+  <ol class="steps">
+    <li><div>
+      <p>Ctrl-C in T1 (fake provider), T2 (gateway) and T4 (admin). If you lost a terminal, these stop them by command line. Then check the lab ports: no output means free.</p>
+      <div class="code"><div class="term">T3</div><pre>pkill -f 'fake_provider.py --port 8821'
+pkill -f 'token-economics-gateway --port 8820'
+pkill -f 'token-economics-admin --port 8822'
+sleep 2
+lsof -iTCP:8820 -iTCP:8821 -iTCP:8822 -sTCP:LISTEN</pre></div>
+    </div></li>
+    <li><div>
+      <p>Remove the lab folder (the default one; if you set <code>LAB_STATE</code>, remove that folder's parent instead). It holds the state, the backup and the restored copy.</p>
+      <div class="code"><div class="term">T3</div><pre>rm -rf ~/te-lab-p3</pre></div>
+    </div></li>
+  </ol>
+  <div class="note why"><span class="k">What P3 still needs</span>
+    <ul>
+      <li>A named owner for each of the 19 alerts (Lab 11), and a second person's security review.</li>
+      <li>Shipped P2 optimisations to wrap: rollback has so far only been drilled on the fake provider, one drill per trigger, not on real traffic.</li>
+      <li>The reconciler (so the billing trigger has an input), a writer for <code>outcomes.jsonl</code>, and latency recorded per request (so a p95 trigger can exist).</li>
+      <li>A confirmed gateway latency budget (a proposal of 15 ms is in <code>docs/ops/load-test.md</code>), TLS, brute-force limits, secrets-manager integration.</li>
+    </ul>
+    <p>See <code>docs/P3-STATUS.md</code> and <code>docs/ROADMAP.md</code>.</p>
+  </div>
+</section>
+
+
+  </main>
+</div>
+
+<footer>
+  <div class="wrap">Files: <code>docs/labs/p3/index.html</code> (this page), <code>lab.sh</code>, and the helpers <code>slot.py</code>, <code>drive_canary.py</code>, <code>seed_anomaly.py</code>, <code>old_decisions.py</code>. The fake provider is the one in <code>docs/labs/p0/fake_provider.py</code>. Expected outputs were captured on 2026-11-25 from branch <code>feat/p3-working-core</code> by running every command in order from an empty state folder; ids, timestamps and exact dollar amounts will differ. Your progress ticks are saved in this browser only.</div>
+</footer>
+
+<script>
+(function () {
+  var STORE = "te-p3-lab-done";
+  var done = {};
+  try { done = JSON.parse(localStorage.getItem(STORE) || "{}") || {}; } catch (e) { done = {}; }
+  var boxes = document.querySelectorAll('input[id^="done-"]');
+  var total = boxes.length;
+
+  function render() {
+    var n = 0;
+    boxes.forEach(function (box) {
+      var lab = box.id.replace("done-", "");
+      var item = document.querySelector('#toc li[data-lab="' + lab + '"]');
+      if (box.checked) n++;
+      if (item) item.classList.toggle("done", box.checked);
+    });
+    document.getElementById("progress-text").textContent = n + " of " + total + " labs done";
+    document.getElementById("progress-bar").style.width = (total ? (100 * n / total) : 0) + "%";
+  }
+
+  boxes.forEach(function (box) {
+    box.checked = !!done[box.id];
+    box.addEventListener("change", function () {
+      done[box.id] = box.checked;
+      try { localStorage.setItem(STORE, JSON.stringify(done)); } catch (e) { /* progress just isn't remembered */ }
+      render();
+    });
+  });
+  render();
+
+  document.querySelectorAll(".code").forEach(function (block) {
+    var pre = block.querySelector("pre");
+    var btn = document.createElement("button");
+    btn.className = "copy"; btn.type = "button"; btn.textContent = "Copy";
+    btn.addEventListener("click", function () {
+      var text = pre.innerText;
+      function ok() { btn.textContent = "Copied"; setTimeout(function () { btn.textContent = "Copy"; }, 1200); }
+      function fallback() {
+        var r = document.createRange(); r.selectNodeContents(pre);
+        var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+        btn.textContent = "Selected";
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(ok, fallback);
+      } else { fallback(); }
+    });
+    block.appendChild(btn);
+  });
+})();
+</script>
+</body>
+</html>

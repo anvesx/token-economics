@@ -1,0 +1,894 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>P0 Measure Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&display=swap">
+<style>
+/* Layout: a bench manual. Sticky lab index on the left, one column of numbered labs on the right; stacks on phones. */
+:root {
+  --bg: #f4f6f9;
+  --panel: #ffffff;
+  --ink: #16202c;
+  --muted: #5b6878;
+  --line: #d9e0e8;
+  --accent: #2448c9;
+  --accent-soft: #e6ecfc;
+  --money: #9a6200;
+  --money-soft: #fbf1dc;
+  --ok: #1f7a4d;
+  --ok-soft: #e3f4ea;
+  --warn: #a43a1f;
+  --warn-soft: #fbe9e3;
+  --code-bg: #0f1722;
+  --code-fg: #dde6f1;
+  --code-dim: #8796a8;
+  --code-hl: #ffd27a;
+  --display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d121a; --panel: #141b26; --ink: #e2e8f0; --muted: #94a2b5; --line: #263245;
+    --accent: #8aa6ff; --accent-soft: #1b2645; --money: #f0bd5e; --money-soft: #2e2512;
+    --ok: #6fcf9a; --ok-soft: #13291e; --warn: #f08f73; --warn-soft: #34190f;
+    --code-bg: #070b11; --code-fg: #dde6f1; --code-dim: #7b8a9e; --code-hl: #ffd27a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d121a; --panel: #141b26; --ink: #e2e8f0; --muted: #94a2b5; --line: #263245;
+  --accent: #8aa6ff; --accent-soft: #1b2645; --money: #f0bd5e; --money-soft: #2e2512;
+  --ok: #6fcf9a; --ok-soft: #13291e; --warn: #f08f73; --warn-soft: #34190f;
+  --code-bg: #070b11; --code-fg: #dde6f1; --code-dim: #7b8a9e; --code-hl: #ffd27a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.6 var(--body);
+  padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; line-height: 1.15; margin: 0; }
+code { font-family: var(--mono); font-size: 0.88em; background: var(--accent-soft); padding: 0.05em 0.35em; border-radius: 4px; overflow-wrap: anywhere; }
+
+.wrap {
+  max-width: 1180px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+/* Header */
+header.top { border-bottom: 1px solid var(--line); background: var(--panel); }
+header.top .wrap { padding-block: 2.2rem 1.8rem; display: grid; gap: 1rem; }
+.eyebrow { font: 600 0.74rem/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+header.top h1 { font-size: clamp(2rem, 4.5vw, 3rem); letter-spacing: -0.01em; }
+header.top p { margin: 0; max-width: 68ch; color: var(--muted); }
+.facts { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; font: 0.82rem/1.4 var(--mono); color: var(--muted); }
+.facts b { color: var(--ink); font-weight: 600; }
+
+/* Layout */
+.grid { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 2.5rem; padding-block: 2rem 4rem; }
+@media (max-width: 860px) { .grid { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; } }
+
+nav.index { position: sticky; top: 1rem; align-self: start; display: grid; gap: 0.75rem; }
+@media (max-width: 860px) { nav.index { position: static; } }
+nav.index .progress { font: 0.8rem/1.3 var(--mono); color: var(--muted); display: grid; gap: 0.4rem; }
+.bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.bar span { display: block; height: 100%; width: 0; background: var(--ok); transition: width 0.25s; }
+nav.index ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: 0.88rem; }
+nav.index li a {
+  display: grid; grid-template-columns: 2.1rem 1fr; gap: 0.4rem; align-items: baseline;
+  padding: 0.3rem 0.5rem; border-radius: 6px; color: var(--ink); text-decoration: none;
+}
+nav.index li a:hover { background: var(--accent-soft); }
+nav.index li a .n { font: 500 0.75rem var(--mono); color: var(--muted); }
+nav.index li.done a { color: var(--muted); }
+nav.index li.done a .n { color: var(--ok); }
+nav.index li.done a .n::before { content: "✓ "; }
+nav.index .group { font: 600 0.7rem/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding: 0.8rem 0.5rem 0.2rem; }
+
+main { display: grid; gap: 1.5rem; min-width: 0; }
+
+/* A lab */
+section.lab { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 1.5rem; display: grid; gap: 1rem; min-width: 0; scroll-margin-top: 1rem; }
+@media (max-width: 520px) { section.lab { padding: 1.1rem; } }
+.lab-head { display: flex; gap: 0.75rem 1rem; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+.lab-head .title { display: grid; gap: 0.35rem; min-width: 0; }
+.lab-head h2 { font-size: 1.55rem; }
+.lab-head .num { font: 600 0.78rem/1 var(--mono); color: var(--accent); letter-spacing: 0.04em; }
+.tags { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.tag { font: 500 0.72rem/1 var(--mono); padding: 0.3rem 0.5rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
+.tag.cost { background: var(--money-soft); color: var(--money); }
+.tag.warn { background: var(--warn-soft); color: var(--warn); }
+label.done-toggle { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.85rem; color: var(--muted); cursor: pointer; user-select: none; padding: 0.3rem 0.1rem; }
+label.done-toggle input { width: 1.05rem; height: 1.05rem; accent-color: var(--ok); }
+.goal { margin: 0; max-width: 72ch; }
+
+ol.steps { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 1.1rem; }
+ol.steps > li { counter-increment: step; display: grid; grid-template-columns: 1.9rem minmax(0, 1fr); gap: 0.25rem 0.6rem; }
+ol.steps > li::before {
+  content: counter(step); font: 600 0.78rem/1.9rem var(--mono); text-align: center;
+  width: 1.9rem; height: 1.9rem; border-radius: 50%; border: 1px solid var(--line); color: var(--muted);
+}
+ol.steps > li > div { display: grid; gap: 0.55rem; min-width: 0; padding-top: 0.15rem; }
+ol.steps p { margin: 0; max-width: 72ch; }
+
+/* Code */
+.code { position: relative; background: var(--code-bg); border-radius: 8px; min-width: 0; }
+.code .term { font: 600 0.68rem/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--code-dim); padding: 0.65rem 0.9rem 0; }
+.code pre { margin: 0; padding: 0.6rem 0.9rem 0.85rem; overflow-x: auto; font: 0.82rem/1.55 var(--mono); color: var(--code-fg); }
+.code pre .c { color: var(--code-dim); }
+.code pre .h { color: var(--code-hl); }
+.code button.copy {
+  position: absolute; top: 0.45rem; right: 0.45rem; font: 500 0.72rem var(--mono);
+  background: transparent; color: var(--code-dim); border: 1px solid #2c3a4d; border-radius: 5px; padding: 0.25rem 0.55rem; cursor: pointer;
+}
+.code button.copy:hover { color: var(--code-fg); border-color: var(--code-dim); }
+.expect { border: 1px dashed var(--line); border-radius: 8px; min-width: 0; }
+.expect .lbl { font: 600 0.68rem/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ok); padding: 0.65rem 0.9rem 0; }
+.expect pre { margin: 0; padding: 0.55rem 0.9rem 0.8rem; overflow-x: auto; font: 0.8rem/1.5 var(--mono); color: var(--ink); }
+
+/* Notes */
+.note { border-radius: 8px; padding: 0.8rem 1rem; font-size: 0.92rem; display: grid; gap: 0.35rem; }
+.note p { margin: 0; max-width: 72ch; }
+.note .k { font: 600 0.68rem/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
+.note.why { background: var(--accent-soft); }
+.note.why .k { color: var(--accent); }
+.note.try { background: var(--ok-soft); }
+.note.try .k { color: var(--ok); }
+.note.careful { background: var(--warn-soft); }
+.note.careful .k { color: var(--warn); }
+.note ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.2rem; }
+
+/* Tables */
+.tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+table { border-collapse: collapse; width: 100%; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+th { font: 600 0.72rem var(--mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); background: var(--bg); }
+td.num { text-align: right; font-family: var(--mono); }
+td.money { color: var(--money); font-weight: 600; }
+
+/* Cost math */
+.math { font: 0.86rem/1.7 var(--mono); background: var(--money-soft); border-radius: 8px; padding: 0.8rem 1rem; overflow-x: auto; }
+.math .total { color: var(--money); font-weight: 600; }
+
+/* Flow diagram */
+.flow { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; font: 0.78rem/1.3 var(--mono); }
+.flow span { padding: 0.35rem 0.55rem; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
+.flow i { color: var(--muted); font-style: normal; }
+.flow span.key { border-color: var(--accent); color: var(--accent); }
+
+footer { color: var(--muted); font-size: 0.82rem; padding-block: 0 3rem; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="eyebrow">Token Economics · Phase 0 · Measure</div>
+    <h1>P0 Measure Lab</h1>
+    <p>Fifteen short hands-on labs that cover everything P0 does: a pass-through gateway that prices every model call into an append-only ledger, plus the reports, leak detectors and dashboard built on top of it. Labs 1–13 use a fake provider and cost nothing. Lab 14 sends one real request through Claude Code.</p>
+    <div class="facts">
+      <span>gateway <b>:8790</b></span>
+      <span>fake provider <b>:8791</b></span>
+      <span>dashboard <b>:8792</b></span>
+      <span>state <b>~/te-lab/state</b></span>
+      <span>about <b>60–90 min</b></span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap grid">
+  <nav class="index" aria-label="Labs">
+    <div class="progress">
+      <span id="progress-text">0 of 15 labs done</span>
+      <div class="bar" aria-hidden="true"><span id="progress-bar"></span></div>
+    </div>
+    <ol id="toc">
+      <li class="group">Set up</li>
+      <li data-lab="lab-0"><a href="#lab-0"><span class="n">00</span>Three terminals</a></li>
+      <li class="group">The money side</li>
+      <li data-lab="lab-1"><a href="#lab-1"><span class="n">01</span>Price book</a></li>
+      <li data-lab="lab-2"><a href="#lab-2"><span class="n">02</span>Virtual keys</a></li>
+      <li class="group">The gateway</li>
+      <li data-lab="lab-3"><a href="#lab-3"><span class="n">03</span>Start the gateway</a></li>
+      <li data-lab="lab-4"><a href="#lab-4"><span class="n">04</span>First ledger row</a></li>
+      <li data-lab="lab-5"><a href="#lab-5"><span class="n">05</span>Usage buckets</a></li>
+      <li data-lab="lab-6"><a href="#lab-6"><span class="n">06</span>Duplicates, append-only</a></li>
+      <li data-lab="lab-7"><a href="#lab-7"><span class="n">07</span>Adapters, attribution</a></li>
+      <li data-lab="lab-8"><a href="#lab-8"><span class="n">08</span>Errors and health</a></li>
+      <li data-lab="lab-9"><a href="#lab-9"><span class="n">09</span>Revoke a key</a></li>
+      <li data-lab="lab-10"><a href="#lab-10"><span class="n">10</span>Nothing stored</a></li>
+      <li class="group">Reading the data</li>
+      <li data-lab="lab-11"><a href="#lab-11"><span class="n">11</span>Report and replay</a></li>
+      <li data-lab="lab-12"><a href="#lab-12"><span class="n">12</span>Leak detectors</a></li>
+      <li data-lab="lab-13"><a href="#lab-13"><span class="n">13</span>Dashboard</a></li>
+      <li class="group">Going further</li>
+      <li data-lab="lab-14"><a href="#lab-14"><span class="n">14</span>Real Claude Code</a></li>
+      <li data-lab="lab-15"><a href="#lab-15"><span class="n">15</span>Tests and clean-up</a></li>
+    </ol>
+  </nav>
+
+  <main>
+
+<!-- ============================================================ LAB 0 -->
+<section class="lab" id="lab-0">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 00</span><h2>Three terminals</h2>
+      <div class="tags"><span class="tag">setup</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-0"> Done</label>
+  </div>
+  <p class="goal">You will run three things side by side: a fake model provider, the gateway, and your own commands. Everything uses its own state folder and ports, so a real gateway on 8787 and your real <code>~/.token-economics</code> stay untouched.</p>
+  <div class="flow" aria-label="Request path">
+    <span>T3: curl / claude</span><i>→</i><span class="key">T2: gateway :8790</span><i>→</i><span>T1: fake provider :8791</span><i>…</i><span class="key">ledger.sqlite</span>
+  </div>
+  <ol class="steps">
+    <li><div>
+      <p>Install the workspace once, then check the three lab ports are free. No output from <code>lsof</code> means free.</p>
+      <div class="code"><div class="term">any terminal</div><pre>cd ~/HRMS/token-economics
+uv sync --all-packages
+lsof -iTCP:8790 -iTCP:8791 -iTCP:8792 -sTCP:LISTEN</pre></div>
+    </div></li>
+    <li><div>
+      <p>Open three terminals (T1, T2, T3). In <b>each</b> one, go to the repo and load the lab helpers. They set the state folder and define three helpers: <code>cc</code> (a Claude Code-shaped request), <code>stats</code> and <code>ledger</code>.</p>
+      <div class="code"><div class="term">T1, T2 and T3</div><pre>cd ~/HRMS/token-economics
+source docs/labs/p0/lab.sh</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>lab ready: state /Users/you/te-lab/state, gateway http://127.0.0.1:8790, fake provider http://127.0.0.1:8791</pre></div>
+    </div></li>
+  </ol>
+  <div class="note careful"><span class="k">Careful</span><p>If a command seems to touch your real data, check <code>echo $TOKEN_ECONOMICS_STATE_DIR</code> in that terminal. Every lab command reads it.</p></div>
+</section>
+
+<!-- ============================================================ LAB 1 -->
+<section class="lab" id="lab-1">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 01 · features #5, #6</span><h2>The price book</h2>
+      <div class="tags"><span class="tag">append-only</span><span class="tag cost">USD per 1M tokens</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-1"> Done</label>
+  </div>
+  <p class="goal">Every cost in the ledger comes from a row in the price book. Rows are never edited: a price change is a new row with a later <code>effective_from</code>.</p>
+  <ol class="steps">
+    <li><div>
+      <p>List the price book. The first command creates <code>pricebook.sqlite</code> and loads the 12 seed rows.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics prices</pre></div>
+      <div class="expect"><div class="lbl">You should see (abridged)</div><pre>| model             | band from | input | output | cache read | write 5m | write 1h | confidence | stale |
+| claude-haiku-5-5  | 0         | 0.10  | 0.50   | 0.010      | 0.1250   | 0.20     | unverified | yes   |
+| claude-haiku-5-5  | 100,001   | 0.50  | 2.50   | 0.050      | 0.6250   | 1.00     | unverified | yes   |
+| claude-opus-5-5   | 0         | 4     | 20     | 0.20       | 5.00     | 8        | unverified | yes   |
+| claude-sonnet-5-5 | 0         | 2     | 10     | 0.10       | 2.50     | 4        | unverified | yes   |
+12 of 12 rows are stale (USD per 1M tokens).</pre></div>
+    </div></li>
+    <li><div>
+      <p>Look at the pattern: a 5-minute cache write costs 1.25× input, a 1-hour write 2×, and a cache read is a small fraction (0.05× on Opus 5.5). Haiku 5.5 has two <b>context bands</b>: prompts over 100,000 tokens are priced at the higher row. <code>--stale</code> shows only rows that need verifying, which today is all of them.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics prices --stale</pre></div>
+    </div></li>
+    <li><div>
+      <p>Try to change a price directly in SQLite. A trigger refuses it.</p>
+      <div class="code"><div class="term">T3</div><pre>sqlite3 "$TOKEN_ECONOMICS_STATE_DIR/pricebook.sqlite" "update price_rows set row_json='{}'"
+sqlite3 "$TOKEN_ECONOMICS_STATE_DIR/pricebook.sqlite" "select price_row_id from price_rows limit 3"</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>Error: stepping, the price book is append-only (19)
+anthropic:claude-fable-5-1:standard:0:2026-01-01:seed1
+...</pre></div>
+    </div></li>
+  </ol>
+  <div class="note why"><span class="k">Why it matters</span><p>Every ledger row stores the <code>price_row_id</code> it was priced with. Because rows never change, you can always explain an old cost exactly, even after prices move. There are no OpenAI rows yet (sources disagreed on one rate), so OpenAI calls are recorded but left unpriced.</p></div>
+  <div class="note try"><span class="k">Explore</span><p>Read the seed rows in <code>modules/pricebook-core/src/token_economics_pricebook_core/providers/anthropic.py</code>. Every row carries a <code>region:us</code> ×1.1 multiplier, which you will see in action in Lab 5.</p></div>
+</section>
+
+<!-- ============================================================ LAB 2 -->
+<section class="lab" id="lab-2">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 02 · feature #8</span><h2>Virtual keys</h2>
+      <div class="tags"><span class="tag">attribution</span><span class="tag">hashed at rest</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-2"> Done</label>
+  </div>
+  <p class="goal">A virtual key (<code>vk-…</code>) says who is calling: tenant, team, caller. The client sends it in the <code>x-token-economics-key</code> header. The gateway strips it before the request goes upstream, so the provider never sees it.</p>
+  <ol class="steps">
+    <li><div>
+      <p>Create your key. <code>init</code> also prints the settings each harness needs.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics init --tenant devx --team platform --caller dhruv --port 8790</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>virtual key for dhruv@devx: vk-duPg…fznL  (id 522699fb798e82ca)
+This key is shown once; only its hash is stored.
+
+claude_code:
+  ANTHROPIC_BASE_URL=http://127.0.0.1:8790
+  ANTHROPIC_CUSTOM_HEADERS=x-token-economics-key: vk-duPg…fznL
+codex:
+  model_providers.token-economics.base_url=http://127.0.0.1:8790/v1
+  ...</pre></div>
+    </div></li>
+    <li><div>
+      <p>Save the key in T3 (it is shown only once). Use your own value.</p>
+      <div class="code"><div class="term">T3</div><pre>export KEY=vk-<span class="h">paste-your-key-here</span></pre></div>
+    </div></li>
+    <li><div>
+      <p>Issue a second key for another person, then list both.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics key issue --caller alice --tenant acme --team core
+export ALICE=vk-<span class="h">paste-alice-key</span>
+uv run token-economics key list</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>| id               | tenant | team     | caller | created          | revoked |
+| 522699fb798e82ca | devx   | platform | dhruv  | 2026-11-24 22:29 |         |
+| 78f67e59c3db4590 | acme   | core     | alice  | 2026-11-24 22:29 |         |</pre></div>
+    </div></li>
+    <li><div>
+      <p>Look inside the store. The table has a <code>key_hash</code> column and no plaintext key. Every change is in an append-only audit log.</p>
+      <div class="code"><div class="term">T3</div><pre>sqlite3 "$TOKEN_ECONOMICS_STATE_DIR/tenancy.sqlite" ".schema keys"
+sqlite3 -header -column "$TOKEN_ECONOMICS_STATE_DIR/tenancy.sqlite" "select ts, actor, action, subject from audit"</pre></div>
+    </div></li>
+  </ol>
+  <div class="note why"><span class="k">Why it matters</span><p>Attribution is the whole point of P0: spend per developer, team and tenant. A leaked database gives away no usable keys. The key id is the first 16 hex characters of the hash, so you can name a key in a command without knowing the key itself.</p></div>
+</section>
+
+<!-- ============================================================ LAB 3 -->
+<section class="lab" id="lab-3">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 03 · features #1, #3</span><h2>Start the gateway</h2>
+      <div class="tags"><span class="tag">observe mode</span><span class="tag">upstream chaining</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-3"> Done</label>
+  </div>
+  <p class="goal">Start the fake provider, then point the gateway at it with the upstream variables. This is the same setting you would use to chain the gateway in front of another proxy.</p>
+  <ol class="steps">
+    <li><div>
+      <p>Start the fake provider. It prints one line for every request it receives.</p>
+      <div class="code"><div class="term">T1</div><pre>uv run python docs/labs/p0/fake_provider.py --port 8791</pre></div>
+    </div></li>
+    <li><div>
+      <p>Start the gateway, sending both providers to the fake.</p>
+      <div class="code"><div class="term">T2</div><pre>TOKEN_ECONOMICS_UPSTREAM_ANTHROPIC=$FAKE TOKEN_ECONOMICS_UPSTREAM_OPENAI=$FAKE \
+  uv run token-economics-gateway --port 8790</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>token-economics gateway on http://127.0.0.1:8790  state: /Users/you/te-lab/state</pre></div>
+    </div></li>
+    <li><div>
+      <p>Ask the gateway what it loaded.</p>
+      <div class="code"><div class="term">T3</div><pre>curl -s $GW/_te/health; echo
+stats</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>{"status":"ok","adapters":["claude_code","codex","sdk"],"upstreams":["anthropic","openai"],"policy":{},"policy_problems":[],"backends":{}}
+{}</pre></div>
+    </div></li>
+  </ol>
+  <div class="note why"><span class="k">Why it matters</span><p>The gateway imports nothing but <code>contracts</code>. Adapters, upstreams, the ledger and the price book are found at start-up through Python entry points. <code>"policy":{}</code> means no policy file exists, so nothing is blocked or changed: pure observe mode.</p></div>
+</section>
+
+<!-- ============================================================ LAB 4 -->
+<section class="lab" id="lab-4">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 04 · features #1, #6, #7</span><h2>Your first ledger row</h2>
+      <div class="tags"><span class="tag">tee</span><span class="tag cost">$0.039448</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-4"> Done</label>
+  </div>
+  <p class="goal">Send one streamed Messages call, the way Claude Code does. The stream reaches you untouched. After the last byte, the gateway prices its copy and writes one row.</p>
+  <ol class="steps">
+    <li><div>
+      <div class="code"><div class="term">T3</div><pre>cc -N -d '{"model":"claude-opus-5-5","max_tokens":1024,"stream":true,"messages":[{"role":"user","content":"hi"}]}'</pre></div>
+      <div class="expect"><div class="lbl">You should see (the stream, unchanged)</div><pre>event: message_start
+data: {"type":"message_start","message":{"id":"msg_lab_3eb2abb977bf",...,"usage":{"input_tokens":12,...}}}
+event: content_block_delta
+data: {...,"text":"Hello from the fake provider. ..."}
+event: message_delta
+data: {...,"usage":{"output_tokens":420}}
+event: message_stop
+[HTTP 200]</pre></div>
+    </div></li>
+    <li><div>
+      <p>Check the counters, then the row.</p>
+      <div class="code"><div class="term">T3</div><pre>stats
+ledger</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>{"requests":1,"rows":1}
+response_id           caller  harness      session_id     model            fresh_input  cache_read  cache_write_5m  cache_write_1h  output  cost_estimate_usd
+msg_lab_3eb2abb977bf  dhruv   claude_code  lab-session-1  claude-opus-5-5  12           50000       1000            2000            420     0.039448</pre></div>
+    </div></li>
+    <li><div>
+      <p>Work out the cost by hand from the Opus 5.5 row in Lab 1. It matches to the last digit, because money is <code>Decimal</code> and is never rounded.</p>
+      <div class="math">  12 fresh      × $4.00  =     48
+50000 cache read × $0.20  = 10,000
+ 1000 write 5m   × $5.00  =  5,000
+ 2000 write 1h   × $8.00  = 16,000
+  420 output     × $20.00 =  8,400
+                            ------  ÷ 1,000,000 = <span class="total">$0.039448</span></div>
+    </div></li>
+    <li><div>
+      <p>See every column, including the ones P0 never fills.</p>
+      <div class="code"><div class="term">T3</div><pre>sqlite3 -line "$TOKEN_ECONOMICS_STATE_DIR/ledger.sqlite" "select * from ledger limit 1"</pre></div>
+    </div></li>
+  </ol>
+  <div class="note why"><span class="k">Why it matters</span>
+    <ul>
+      <li>The final <code>output_tokens: 420</code> comes from the last event (<code>message_delta</code>), not the placeholder <code>1</code> in <code>message_start</code>. The adapter merges them.</li>
+      <li><code>cost_source = gateway</code> means the gateway computed this cost. A bill-reconciled row would say <code>bill</code>, and a transcript estimate says <code>client</code>.</li>
+      <li><code>prompt_id</code>, <code>effort</code>, <code>task_id</code> and <code>success</code> are empty. Nothing sets <code>success</code> yet, so cost per successful task cannot be computed from the ledger.</li>
+    </ul>
+  </div>
+  <div class="note try"><span class="k">Explore</span><p>Code path: <code>apps/gateway/src/token_economics_app_gateway/app.py</code> (<code>proxy</code> and the <code>tee()</code> generator), then <code>observer.py</code> (<code>Observer._record</code>).</p></div>
+</section>
+
+<!-- ============================================================ LAB 5 -->
+<section class="lab" id="lab-5">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 05 · features #4, #6</span><h2>Usage buckets and rejects</h2>
+      <div class="tags"><span class="tag">5 buckets</span><span class="tag">fail open</span><span class="tag cost">region ×1.1</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-5"> Done</label>
+  </div>
+  <p class="goal">The normaliser turns each provider's usage object into five exclusive buckets: <code>fresh_input</code>, <code>cache_read</code>, <code>cache_write_5m</code>, <code>cache_write_1h</code> and <code>output</code>. If it sees a usage field it does not know, it refuses to guess.</p>
+  <ol class="steps">
+    <li><div>
+      <p>Send a response with a usage field nobody has seen before. The fake adds <code>brand_new_token_field</code>.</p>
+      <div class="code"><div class="term">T3</div><pre>cc -d '{"model":"claude-opus-5-5","lab_scenario":"unknown_key","messages":[]}' | tail -1
+stats
+cat "$TOKEN_ECONOMICS_STATE_DIR/rejects.jsonl"</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>[HTTP 200]
+{"requests":2,"rows":1,"unknown_usage_key":1}
+{"ts": "...", "reason": "unknown_usage_key", "provider": "anthropic", "model": "claude-opus-5-5",
+ "response_id": "msg_lab_a705722153c8", "keys": ["brand_new_token_field"]}</pre></div>
+      <p>The client still got its 200. Only the row was skipped, and the reject log names the key, never its contents.</p>
+    </div></li>
+    <li><div>
+      <p>A gzipped JSON response, served in the US region, on Sonnet 5.5. The observer decompresses its own copy only; you receive the gzipped bytes.</p>
+      <div class="code"><div class="term">T3</div><pre>cc -d '{"model":"claude-sonnet-5-5","lab_scenario":"gzip","messages":[],
+  "lab_usage":{"input_tokens":1000,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,
+               "cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},
+               "output_tokens":100,"inference_geo":"us"}}' -o /dev/null
+ledger "model,inference_geo,fresh_input,output,cost_estimate_usd"</pre></div>
+      <div class="math">(1000 × $2 + 100 × $10) × 1.1 (region:us) ÷ 1,000,000 = <span class="total">$0.0033</span></div>
+    </div></li>
+    <li><div>
+      <p>Make your own usage. Any field in <code>lab_usage</code> overrides the default. Predict the cost first, then check it with <code>ledger</code>.</p>
+      <div class="code"><div class="term">T3</div><pre>cc -d '{"model":"claude-haiku-5-5","lab_scenario":"json","messages":[],
+  "lab_usage":{"input_tokens":200000,"cache_read_input_tokens":0,"cache_creation_input_tokens":0,
+               "cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"output_tokens":1000}}' -o /dev/null
+ledger "model,fresh_input,output,cost_estimate_usd" | tail -1</pre></div>
+    </div></li>
+  </ol>
+  <div class="note try"><span class="k">Puzzle</span><p>The last request has 200,000 prompt tokens, which puts it in Haiku 5.5's second band (from 100,001). Is it $0.0205 (first band) or $0.1025 (second band)? The band rule prices <i>all</i> tokens at the band's rate. Find the answer in the ledger.</p></div>
+  <div class="note why"><span class="k">Why it matters</span><p>Anthropic's <code>input_tokens</code> already excludes cache tokens. OpenAI's includes them, so its normaliser subtracts <code>cached_tokens</code>. Getting this wrong double-counts the cache, which is often 90% of the prompt. Rejecting unknown keys means a new provider field shows up as a reject rather than as a silently wrong cost.</p></div>
+</section>
+
+<!-- ============================================================ LAB 6 -->
+<section class="lab" id="lab-6">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 06 · feature #7</span><h2>Duplicates and an append-only ledger</h2>
+      <div class="tags"><span class="tag">one row per response id</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-6"> Done</label>
+  </div>
+  <p class="goal">Retries and replays can bring the same response through twice. The ledger keeps exactly one row per <code>(provider, response_id)</code>, and nobody can edit or delete a row.</p>
+  <ol class="steps">
+    <li><div>
+      <p>Send the same response id twice.</p>
+      <div class="code"><div class="term">T3</div><pre>cc -d '{"model":"claude-opus-5-5","stream":true,"lab_message_id":"msg_dup_1","messages":[]}' -o /dev/null
+cc -d '{"model":"claude-opus-5-5","stream":true,"lab_message_id":"msg_dup_1","messages":[]}' -o /dev/null
+stats
+ledger response_id | grep -c msg_dup_1</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>{..., "duplicates":1, ...}
+1</pre></div>
+    </div></li>
+    <li><div>
+      <p>Restart the gateway (Ctrl-C in T2, then run the Lab 3 command again) and send <code>msg_dup_1</code> once more. The in-memory guard is empty after a restart, but the database's <code>UNIQUE</code> constraint still catches the duplicate.</p>
+    </div></li>
+    <li><div>
+      <p>Try to rewrite history.</p>
+      <div class="code"><div class="term">T3</div><pre>sqlite3 "$TOKEN_ECONOMICS_STATE_DIR/ledger.sqlite" "update ledger set cost_estimate_usd='0'"
+sqlite3 "$TOKEN_ECONOMICS_STATE_DIR/ledger.sqlite" "delete from ledger"</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>Error: stepping, ledger is append-only: UPDATE is not allowed (19)
+Error: stepping, ledger is append-only: DELETE is not allowed (19)</pre></div>
+    </div></li>
+  </ol>
+  <div class="note why"><span class="k">Why it matters</span><p>Two guards, two jobs: an LRU of 100,000 ids skips the work quickly, and <code>ON CONFLICT DO NOTHING</code> on a unique key makes it correct, even with 50 threads writing the same id (a unit test checks exactly that).</p></div>
+</section>
+
+<!-- ============================================================ LAB 7 -->
+<section class="lab" id="lab-7">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 07 · feature #2</span><h2>Adapters and attribution</h2>
+      <div class="tags"><span class="tag">claude_code</span><span class="tag">sdk</span><span class="tag">codex</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-7"> Done</label>
+  </div>
+  <p class="goal">The gateway asks each adapter in turn, "is this request yours?": <code>claude_code</code> first, then <code>codex</code>, and <code>sdk</code> as the fallback. The adapter that answers yes reads the session id, the login type and whether the call came from a sub-agent.</p>
+  <ol class="steps">
+    <li><div>
+      <p>Send five differently shaped requests.</p>
+      <div class="code"><div class="term">T3</div><pre><span class="c"># subscription (OAuth) login</span>
+cc -H 'authorization: Bearer sk-ant-oat01-fake' -d '{"model":"claude-haiku-5-5","lab_scenario":"json","messages":[]}' -o /dev/null
+<span class="c"># API-key login, from a sub-agent</span>
+cc -H 'x-api-key: sk-ant-api03-fake' -H 'x-claude-code-agent-id: agent-7' -d '{"model":"claude-sonnet-5-5","lab_scenario":"json","messages":[]}' -o /dev/null
+<span class="c"># a plain SDK client with no virtual key: session id from metadata.user_id</span>
+curl -s -o /dev/null $GW/v1/messages -H 'content-type: application/json' \
+  -d '{"model":"claude-sonnet-5-5","lab_scenario":"json","metadata":{"user_id":"user_x_session_1b2c3d4e-0000-1111-2222-333344445555"},"messages":[]}'
+<span class="c"># the Codex CLI: OpenAI Responses API</span>
+curl -s -o /dev/null $GW/v1/responses -H "x-token-economics-key: $KEY" -H 'session_id: codex-sess-1' -H 'content-type: application/json' -d '{"model":"gpt-5","input":"hi"}'
+<span class="c"># a model with no price row</span>
+cc -d '{"model":"claude-made-up-9","lab_scenario":"json","messages":[]}' -o /dev/null
+
+ledger "caller,harness,session_id,auth_mode,query_source,model,cost_estimate_usd"</pre></div>
+      <div class="expect"><div class="lbl">You should see (last five rows)</div><pre>caller   harness      session_id                            auth_mode  query_source  model              cost_estimate_usd
+dhruv    claude_code  lab-session-1                         oauth      main          claude-haiku-5-5   0.0012362
+dhruv    claude_code  lab-session-1                         api_key    subagent      claude-sonnet-5-5  0.019724
+         sdk          1b2c3d4e-0000-1111-2222-333344445555             main          claude-sonnet-5-5  0.019724
+dhruv    codex        codex-sess-1                                     main          gpt-5
+dhruv    claude_code  lab-session-1                                    main          claude-made-up-9</pre></div>
+    </div></li>
+    <li><div>
+      <p>Check what the counters say about the last two rows.</p>
+      <div class="code"><div class="term">T3</div><pre>stats   <span class="c"># "unpriced": 2</span>
+ledger "model,tenant,price_row_id,cost_estimate_usd" | tail -3</pre></div>
+      <p>The SDK call has an empty caller and tenant <code>unknown</code>: a request with no key is still served and recorded. The Codex row has the right buckets (2000 input − 1500 cached = 500 fresh), but no price, because the price book has no OpenAI rows.</p>
+    </div></li>
+    <li><div>
+      <p>A request no adapter recognises is forwarded but not recorded.</p>
+      <div class="code"><div class="term">T3</div><pre>curl -s -o /dev/null -w '%{http_code}\n' $GW/v1/models
+stats   <span class="c"># "requests" goes up, "rows" does not</span></pre></div>
+      <p>You get 404 because the fake provider has no <code>/v1/models</code> route; the gateway passed the request on regardless. P0 does not record what such requests were.</p>
+    </div></li>
+  </ol>
+  <div class="note careful"><span class="k">Unverified</span><p>The Claude Code header names (<code>x-claude-code-session-id</code>, the <code>claude-cli</code> user agent, the sub-agent headers) are assumptions from the docs; <code>features/harness-adapters/README.md</code> lists 12 of them. Lab 14 is how you check them on real traffic.</p></div>
+</section>
+
+<!-- ============================================================ LAB 8 -->
+<section class="lab" id="lab-8">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 08 · features #1, #17</span><h2>Errors and backend health</h2>
+      <div class="tags"><span class="tag">pass-through</span><span class="tag">P1 preview</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-8"> Done</label>
+  </div>
+  <p class="goal">Provider errors pass straight through to the client and write no row. The gateway also keeps a 5-minute health window per provider, which P1 will use for fallback routing.</p>
+  <ol class="steps">
+    <li><div>
+      <div class="code"><div class="term">T3</div><pre>cc -d '{"model":"claude-opus-5-5","lab_scenario":"error","messages":[]}'
+cc -d '{"model":"claude-opus-5-5","lab_scenario":"rate_limited","messages":[]}'
+stats   <span class="c"># "no_usage" goes up by 2</span>
+curl -s $GW/_te/health | python3 -m json.tool</pre></div>
+      <div class="expect"><div class="lbl">You should see (in backends.anthropic)</div><pre>"rate_limited_429": 1,
+"errors_5xx": 1,
+"state": "rate_limited",
+"retry_until": "...30 seconds from now..."</pre></div>
+    </div></li>
+    <li><div>
+      <p>Wait 30 seconds and look again. <code>state</code> becomes <code>healthy</code>, or <code>degraded</code> if 20% or more of the last 5 minutes' requests failed.</p>
+    </div></li>
+    <li><div>
+      <p>Stop the fake provider (Ctrl-C in T1) and send a request. The gateway answers 502 by itself. Start T1 again afterwards.</p>
+      <div class="code"><div class="term">T3</div><pre>cc -d '{"model":"claude-opus-5-5","messages":[]}'
+<span class="c"># {"error": "token-economics gateway: upstream unreachable (ConnectError)"}  [HTTP 502]</span></pre></div>
+    </div></li>
+  </ol>
+</section>
+
+<!-- ============================================================ LAB 9 -->
+<section class="lab" id="lab-9">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 09 · feature #8</span><h2>Revoke a key</h2>
+      <div class="tags"><span class="tag warn">401 within a second</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-9"> Done</label>
+  </div>
+  <p class="goal">Revoking is the one thing that blocks a request in P0. The gateway re-reads the key store every half second, so a revoke takes effect without a restart.</p>
+  <ol class="steps">
+    <li><div>
+      <div class="code"><div class="term">T3</div><pre>KEY=$ALICE cc -d '{"model":"claude-haiku-5-5","lab_scenario":"json","messages":[]}' | tail -1   <span class="c"># [HTTP 200]</span>
+uv run token-economics key list   <span class="c"># copy alice's id</span>
+uv run token-economics key revoke <span class="h">alice-key-id</span>
+sleep 1
+curl -s -D - $GW/v1/messages -H "x-token-economics-key: $ALICE" -H 'user-agent: claude-cli/2.1.0' \
+  -H 'content-type: application/json' -d '{"model":"claude-haiku-5-5","messages":[]}'</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>HTTP/1.1 401 Unauthorized
+x-token-economics-blocked: key_revoked
+x-should-retry: false
+
+{"type": "error", "error": {"type": "authentication_error", "message": "Token Economics: this virtual key has been revoked."}}</pre></div>
+    </div></li>
+    <li><div>
+      <p>The refusal is in Anthropic's own error shape, so Claude Code shows the message to the user. <code>x-should-retry: false</code> stops the client retrying. Check the audit log:</p>
+      <div class="code"><div class="term">T3</div><pre>sqlite3 -header -column "$TOKEN_ECONOMICS_STATE_DIR/tenancy.sqlite" "select ts, action, subject from audit"</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>... key_issued           522699fb798e82ca
+... key_issued           78f67e59c3db4590
+... key_revoked          78f67e59c3db4590
+... revoked_key_refused  78f67e59c3db4590</pre></div>
+    </div></li>
+  </ol>
+  <div class="note try"><span class="k">Think about it</span><p>Now send the same request with <b>no</b> key header. It goes through as tenant <code>unknown</code>. In P0 that is by design (observe, never block). P1 lists a "require a key" switch as still to build.</p></div>
+</section>
+
+<!-- ============================================================ LAB 10 -->
+<section class="lab" id="lab-10">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 10 · feature #12</span><h2>Nothing stored but metadata</h2>
+      <div class="tags"><span class="tag">privacy</span><span class="tag">storage scan</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-10"> Done</label>
+  </div>
+  <p class="goal">No prompt, reply or secret is ever written to the state folder. Prove it the way the security test does: search the raw bytes of every file, SQLite files included, in UTF-8 and UTF-16.</p>
+  <ol class="steps">
+    <li><div>
+      <div class="code"><div class="term">T3</div><pre>uv run python - &lt;&lt;'EOF'
+import os
+from pathlib import Path
+from token_economics_redaction import scan_for_content
+
+state = Path(os.environ["TOKEN_ECONOMICS_STATE_DIR"])
+needles = [
+    "Hello from the fake provider",   # the reply text
+    os.environ["KEY"],                # your virtual key
+    "sk-ant-oat01-fake",              # the OAuth token sent in Lab 7
+    "claude-opus-5-5",                # positive control: metadata IS stored
+]
+for path, needle in scan_for_content([state], needles):
+    print(f"{needle[:30]:32} found in {path.name}")
+EOF</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>claude-opus-5-5                  found in ledger.sqlite-wal
+claude-opus-5-5                  found in pricebook.sqlite
+claude-opus-5-5                  found in rejects.jsonl</pre></div>
+      <p>Only the positive control is found. The reply text, your key and the OAuth token appear nowhere.</p>
+    </div></li>
+  </ol>
+  <div class="note why"><span class="k">Why it matters</span><p>A positive control shows the scan can actually see inside SQLite. Without it, "found nothing" could mean the scan was blind. Leak-detector findings (Lab 12) do carry project folder, file and tool names from your local transcripts; that is fine on your machine, but should be redacted before sharing.</p></div>
+</section>
+
+<!-- ============================================================ LAB 11 -->
+<section class="lab" id="lab-11">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 11 · feature #9</span><h2>Report and replay</h2>
+      <div class="tags"><span class="tag">baseline</span><span class="tag cost">cost_source = client</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-11"> Done</label>
+  </div>
+  <p class="goal"><code>report</code> turns the ledger into the P0 baseline. <code>replay</code> prices a Claude Code transcript you already have, without the gateway and without writing anything.</p>
+  <ol class="steps">
+    <li><div>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics report --days 1</pre></div>
+      <div class="expect"><div class="lbl">You should see (abridged; your counts depend on what you sent)</div><pre># Baseline
+Period: 2026-11-24 to 2026-11-24 (UTC). 9 requests, $0.12 spend, 2 unpriced (not in spend).
+
+| developer | requests | unpriced | spend | days | mean/day | median/day | P95/day | cache hit |
+| dhruv     | 7        | 2        | $0.10 | 1    | $0.10    | $0.10      | $0.10   | 93.8%     |
+| unknown   | 1        | 0        | $0.02 | 1    | ...
+
+## Failed-run share
+Not known: no row has a recorded outcome (`success` is empty on every row).</pre></div>
+    </div></li>
+    <li><div>
+      <p>Write the report to a file to keep it. The real P0 gate needs 30 days of traffic through the gateway.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics report --days 30 --md ~/te-lab/baseline.md</pre></div>
+    </div></li>
+    <li><div>
+      <p>Price one of your real Claude Code sessions. This only reads the transcript.</p>
+      <div class="code"><div class="term">T3</div><pre>ls -t ~/.claude/projects/-Users-dhruvparekh-HRMS-token-economics/*.jsonl | head -3
+uv run token-economics replay <span class="h">path/to/one-session.jsonl</span>
+uv run token-economics replay ~/.claude/projects/-Users-dhruvparekh-HRMS-token-economics   <span class="c"># a whole folder</span></pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>| model           | responses | tokens    | est. cost (client) |
+| claude-opus-5-5 | 15        | 1,389,903 | $1.52              |
+Priced at today's price rows; cost_source = client. Skipped: none.</pre></div>
+    </div></li>
+  </ol>
+  <div class="note why"><span class="k">Why it matters</span><p>Costs are at API list prices, even on a subscription login that pays nothing per token. That keeps figures comparable across people and plans. The cost source ranks trust: <code>bill</code> beats <code>gateway</code>, which beats <code>client</code>.</p></div>
+</section>
+
+<!-- ============================================================ LAB 12 -->
+<section class="lab" id="lab-12">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 12 · feature #10</span><h2>Leak detectors on your own sessions</h2>
+      <div class="tags"><span class="tag">50-row table</span><span class="tag">vendored hermes</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-12"> Done</label>
+  </div>
+  <p class="goal">Run the 43 active leak detectors over your last week of Claude Code transcripts. Each fix-table row from 1 to 50 gets a status: fired, not fired, unmeasurable or retired.</p>
+  <ol class="steps">
+    <li><div>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics detect --days 7 | less -S</pre></div>
+      <div class="expect"><div class="lbl">Example (one real week; yours will differ)</div><pre>50 rows: 32 fired, 10 not fired, 1 unmeasurable from this data, 7 retired (numbers are never reused).
+Spend read: $271.56 (API list prices, estimated from transcript usage).
+
+| #  | name                          | group                  | status | fired | est. cost |
+| 8  | Sessions that never end       | Conversation history   | fired  | 2     | $33.29    |
+| 12 | Bigger model than needed      | Model and output       | fired  | 70    | $14.50    |
+| 24 | Too much tool output          | Tool and terminal out… | fired  | 19    | $9.16     |
+| 4  | Cache expired after a break   | Prompt cache           | fired  | 9     | $7.42     |
+...
+482 findings. Estimates rank work; they ... do not predict savings.</pre></div>
+    </div></li>
+    <li><div>
+      <p>Pick your top three rows and read their <code>note</code> column. Then find the matching P2 feature in <code>docs/FEATURES.md</code>: row 24 (too much tool output) maps to <code>output_cap</code>, row 4 (cache expired after a break) to <code>cache_planner</code>, row 12 (bigger model than needed) to <code>rules_router</code>.</p>
+    </div></li>
+    <li><div>
+      <p>Save the table as Markdown and check that the vendored code is untouched.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics detect --days 30 --md ~/te-lab/coverage.md
+uv run python services/insight/tools/sync_hermes.py --check</pre></div>
+    </div></li>
+  </ol>
+  <div class="note careful"><span class="k">Read with care</span>
+    <ul>
+      <li>Detectors read transcripts only, not gateway traffic.</li>
+      <li>Detectors use their own Hermes price table, with a stale Sonnet 5.5 cache-read price. Use the figures to rank work, not as invoices.</li>
+      <li>Rows 17, 18, 26, 29 and 47 are "spend to review", not waste.</li>
+      <li><code>--prompt-check</code> sends prompt text to a model to label tasks. It is off by default.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============================================================ LAB 13 -->
+<section class="lab" id="lab-13">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 13 · feature #11</span><h2>The dashboard</h2>
+      <div class="tags"><span class="tag">localhost only</span><span class="tag">read-only</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-13"> Done</label>
+  </div>
+  <p class="goal">One local page with two sources: your Claude Code transcripts (sessions, tasks, leaks) and the gateway ledger (the Gateway tab).</p>
+  <ol class="steps">
+    <li><div>
+      <p>Start it in a fourth terminal, or stop the fake provider in T1 first.</p>
+      <div class="code"><div class="term">T4 (source lab.sh first)</div><pre>uv run token-economics-admin --port 8792
+open http://127.0.0.1:8792</pre></div>
+    </div></li>
+    <li><div>
+      <p>Walk the views in this order:</p>
+      <div class="tbl"><table>
+        <thead><tr><th>View</th><th>Look for</th></tr></thead>
+        <tbody>
+          <tr><td>Overview</td><td>Spend by token type: how much is cache read vs. output</td></tr>
+          <tr><td>Sessions → one session</td><td>Its tasks, and why each task boundary was drawn</td></tr>
+          <tr><td>Task detail</td><td>Context growth chart, the 15 largest tool results, call timeline</td></tr>
+          <tr><td>Categories</td><td>The same leak rows as Lab 12, grouped</td></tr>
+          <tr><td>Gateway</td><td>Your lab ledger: spend by caller, model and tenant; the rejects from Lab 5</td></tr>
+        </tbody>
+      </table></div>
+    </div></li>
+    <li><div>
+      <p>The page is a thin layer over a JSON API you can call yourself.</p>
+      <div class="code"><div class="term">T3</div><pre>curl -s "$ADMIN/api/summary?days=1" | python3 -m json.tool | head -30
+curl -s "$ADMIN/api/keys"
+curl -s "$ADMIN/api/rejects?limit=5"</pre></div>
+    </div></li>
+  </ol>
+  <div class="note careful"><span class="k">Known gap</span><p>Transcript sessions and gateway rows are not joined yet, and the layout has never been reviewed in a real browser. Tell the team what looks wrong.</p></div>
+</section>
+
+<!-- ============================================================ LAB 14 -->
+<section class="lab" id="lab-14">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 14 · features #1, #2</span><h2>Real Claude Code through the gateway</h2>
+      <div class="tags"><span class="tag warn">spends real money (cents)</span><span class="tag">optional</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-14"> Done</label>
+  </div>
+  <p class="goal">Run one real <code>claude -p</code> through a second gateway that talks to the real Anthropic API, then compare the gateway's cost with Claude Code's own figure. This is the check P0 needs most: so far it has been done on only two requests.</p>
+  <ol class="steps">
+    <li><div>
+      <p>Start a real-upstream gateway on port 8793. The upstream variable is <b>not</b> set, so it goes to <code>api.anthropic.com</code>.</p>
+      <div class="code"><div class="term">T4 (source lab.sh first)</div><pre>lsof -iTCP:8793 -sTCP:LISTEN   <span class="c"># must print nothing</span>
+uv run token-economics-gateway --port 8793</pre></div>
+    </div></li>
+    <li><div>
+      <p>Point Claude Code at it with a settings file. A <code>--settings</code> file wins over the <code>env</code> block in <code>~/.claude/settings.json</code>, which would otherwise override a shell variable.</p>
+      <div class="code"><div class="term">T3</div><pre>cat > ~/te-lab/claude-settings.json &lt;&lt;EOF
+{"env": {"ANTHROPIC_BASE_URL": "http://127.0.0.1:8793",
+         "ANTHROPIC_CUSTOM_HEADERS": "x-token-economics-key: $KEY"}}
+EOF
+claude -p "Say hi in five words." --settings ~/te-lab/claude-settings.json --output-format json &lt; /dev/null \
+  | python3 -c "import json,sys; d=json.load(sys.stdin); print(d['session_id'], d['total_cost_usd'])"</pre></div>
+    </div></li>
+    <li><div>
+      <p>Compare. The ledger cost for that session should equal Claude Code's <code>total_cost_usd</code>.</p>
+      <div class="code"><div class="term">T3</div><pre>curl -s http://127.0.0.1:8793/_te/stats; echo
+sqlite3 -header -column "$TOKEN_ECONOMICS_STATE_DIR/ledger.sqlite" \
+  "select session_id, auth_mode, model, cache_read, output, cost_estimate_usd from ledger where harness='claude_code' and session_id &lt;&gt; 'lab-session-1'"
+sqlite3 "$TOKEN_ECONOMICS_STATE_DIR/ledger.sqlite" \
+  "select sum(cost_estimate_usd) from ledger where session_id='<span class="h">session-id-from-step-2</span>'"</pre></div>
+    </div></li>
+    <li><div>
+      <p>Write down what you see. Each of these confirms or breaks an assumption in the Lab 7 note:</p>
+      <ul>
+        <li>Is <code>session_id</code> filled? Then the <code>x-claude-code-session-id</code> header is real.</li>
+        <li>Is <code>auth_mode</code> <code>oauth</code> or <code>api_key</code>, as you expect for your login?</li>
+        <li>Does <code>stats</code> show <code>unknown_usage_key</code>? If so, read <code>rejects.jsonl</code>: Anthropic has added a usage field.</li>
+        <li>Run a second prompt quickly. Is <code>cache_read</code> large on the second call? Then the gateway did not break caching.</li>
+      </ul>
+    </div></li>
+  </ol>
+</section>
+
+<!-- ============================================================ LAB 15 -->
+<section class="lab" id="lab-15">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 15</span><h2>Run the tests, then clean up</h2>
+      <div class="tags"><span class="tag">pytest</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-15"> Done</label>
+  </div>
+  <p class="goal">Everything you did by hand is also an automated test. Read one or two of them next to the lab that covers the same behaviour.</p>
+  <ol class="steps">
+    <li><div>
+      <div class="code"><div class="term">T3</div><pre>uv run pytest -q tests/integration/test_replay.py apps/gateway/tests          <span class="c"># 16 passed</span>
+uv run pytest -q modules/metering services/ledger services/pricebook services/tenancy</pre></div>
+      <div class="tbl"><table>
+        <thead><tr><th>Test</th><th>Lab</th></tr></thead>
+        <tbody>
+          <tr><td><code>test_replayed_trace_returns_byte_identical_responses</code></td><td>04</td></tr>
+          <tr><td><code>test_one_priced_ledger_row_per_response_with_cost_source_and_price_row_id</code></td><td>04</td></tr>
+          <tr><td><code>test_unknown_usage_key_is_rejected_and_the_response_is_untouched</code></td><td>05</td></tr>
+          <tr><td><code>test_compressed_json_response_is_observed_and_priced_with_the_region_multiplier</code></td><td>05</td></tr>
+          <tr><td><code>test_duplicate_stream_writes_one_ledger_row</code></td><td>06</td></tr>
+          <tr><td><code>test_unknown_virtual_key_is_observed_not_blocked</code></td><td>07</td></tr>
+          <tr><td><code>test_provider_error_passes_through_and_writes_no_row</code></td><td>08</td></tr>
+          <tr><td><code>test_no_prompt_or_response_text_is_stored</code></td><td>10</td></tr>
+        </tbody>
+      </table></div>
+    </div></li>
+    <li><div>
+      <p>Clean up: Ctrl-C in T1, T2 and T4, then remove the lab folder. Your real <code>~/.token-economics</code> was never used.</p>
+      <div class="code"><div class="term">T3</div><pre>lsof -iTCP:8790 -iTCP:8791 -iTCP:8792 -iTCP:8793 -sTCP:LISTEN   <span class="c"># should print nothing</span>
+rm -rf ~/te-lab</pre></div>
+    </div></li>
+  </ol>
+  <div class="note why"><span class="k">What P0 still needs</span>
+    <ul>
+      <li>Reconciliation against the provider's bill, within 1% for two weeks.</li>
+      <li>30 days of real traffic for the baseline.</li>
+      <li><code>prompt_id</code> and sub-agent joins.</li>
+      <li>Verified price rows.</li>
+      <li>The four spikes.</li>
+    </ul>
+    <p>See <code>docs/P0-STATUS.md</code>.</p>
+  </div>
+</section>
+
+  </main>
+</div>
+
+<footer>
+  <div class="wrap">Files: <code>docs/labs/p0/index.html</code> (this page), <code>lab.sh</code>, <code>fake_provider.py</code>. Expected outputs were captured on 2026-11-25 from branch <code>feat/p3-working-core</code>; ids and timestamps will differ. Your progress ticks are saved in this browser only.</div>
+</footer>
+
+<script>
+(function () {
+  var STORE = "te-p0-lab-done";
+  var done = {};
+  try { done = JSON.parse(localStorage.getItem(STORE) || "{}") || {}; } catch (e) { done = {}; }
+  var boxes = document.querySelectorAll('input[id^="done-"]');
+  var total = boxes.length;
+
+  function render() {
+    var n = 0;
+    boxes.forEach(function (box) {
+      var lab = box.id.replace("done-", "");
+      var item = document.querySelector('#toc li[data-lab="' + lab + '"]');
+      if (box.checked) n++;
+      if (item) item.classList.toggle("done", box.checked);
+    });
+    document.getElementById("progress-text").textContent = n + " of " + total + " labs done";
+    document.getElementById("progress-bar").style.width = (total ? (100 * n / total) : 0) + "%";
+  }
+
+  boxes.forEach(function (box) {
+    box.checked = !!done[box.id];
+    box.addEventListener("change", function () {
+      done[box.id] = box.checked;
+      try { localStorage.setItem(STORE, JSON.stringify(done)); } catch (e) { /* progress just isn't remembered */ }
+      render();
+    });
+  });
+  render();
+
+  document.querySelectorAll(".code").forEach(function (block) {
+    var pre = block.querySelector("pre");
+    var btn = document.createElement("button");
+    btn.className = "copy"; btn.type = "button"; btn.textContent = "Copy";
+    btn.addEventListener("click", function () {
+      var text = pre.innerText;
+      function ok() { btn.textContent = "Copied"; setTimeout(function () { btn.textContent = "Copy"; }, 1200); }
+      function fallback() {
+        var r = document.createRange(); r.selectNodeContents(pre);
+        var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+        btn.textContent = "Selected";
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(ok, fallback);
+      } else { fallback(); }
+    });
+    block.appendChild(btn);
+  });
+})();
+</script>
+</body>
+</html>

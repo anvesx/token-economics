@@ -1,0 +1,1197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>P1 Enforce Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&display=swap">
+<style>
+/* Layout: a bench manual. Sticky lab index on the left, one column of numbered labs on the right; stacks on phones. */
+:root {
+  --bg: #f4f6f9;
+  --panel: #ffffff;
+  --ink: #16202c;
+  --muted: #5b6878;
+  --line: #d9e0e8;
+  --accent: #2448c9;
+  --accent-soft: #e6ecfc;
+  --money: #9a6200;
+  --money-soft: #fbf1dc;
+  --ok: #1f7a4d;
+  --ok-soft: #e3f4ea;
+  --warn: #a43a1f;
+  --warn-soft: #fbe9e3;
+  --code-bg: #0f1722;
+  --code-fg: #dde6f1;
+  --code-dim: #8796a8;
+  --code-hl: #ffd27a;
+  --display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d121a; --panel: #141b26; --ink: #e2e8f0; --muted: #94a2b5; --line: #263245;
+    --accent: #8aa6ff; --accent-soft: #1b2645; --money: #f0bd5e; --money-soft: #2e2512;
+    --ok: #6fcf9a; --ok-soft: #13291e; --warn: #f08f73; --warn-soft: #34190f;
+    --code-bg: #070b11; --code-fg: #dde6f1; --code-dim: #7b8a9e; --code-hl: #ffd27a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d121a; --panel: #141b26; --ink: #e2e8f0; --muted: #94a2b5; --line: #263245;
+  --accent: #8aa6ff; --accent-soft: #1b2645; --money: #f0bd5e; --money-soft: #2e2512;
+  --ok: #6fcf9a; --ok-soft: #13291e; --warn: #f08f73; --warn-soft: #34190f;
+  --code-bg: #070b11; --code-fg: #dde6f1; --code-dim: #7b8a9e; --code-hl: #ffd27a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.6 var(--body);
+  padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; line-height: 1.15; margin: 0; }
+code { font-family: var(--mono); font-size: 0.88em; background: var(--accent-soft); padding: 0.05em 0.35em; border-radius: 4px; overflow-wrap: anywhere; }
+
+.wrap {
+  max-width: 1180px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+/* Header */
+header.top { border-bottom: 1px solid var(--line); background: var(--panel); }
+header.top .wrap { padding-block: 2.2rem 1.8rem; display: grid; gap: 1rem; }
+.eyebrow { font: 600 0.74rem/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+header.top h1 { font-size: clamp(2rem, 4.5vw, 3rem); letter-spacing: -0.01em; }
+header.top p { margin: 0; max-width: 68ch; color: var(--muted); }
+.facts { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; font: 0.82rem/1.4 var(--mono); color: var(--muted); }
+.facts b { color: var(--ink); font-weight: 600; }
+
+/* Layout */
+.grid { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 2.5rem; padding-block: 2rem 4rem; }
+@media (max-width: 860px) { .grid { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; } }
+
+nav.index { position: sticky; top: 1rem; align-self: start; display: grid; gap: 0.75rem; }
+@media (max-width: 860px) { nav.index { position: static; } }
+nav.index .progress { font: 0.8rem/1.3 var(--mono); color: var(--muted); display: grid; gap: 0.4rem; }
+.bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.bar span { display: block; height: 100%; width: 0; background: var(--ok); transition: width 0.25s; }
+nav.index ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: 0.88rem; }
+nav.index li a {
+  display: grid; grid-template-columns: 2.1rem 1fr; gap: 0.4rem; align-items: baseline;
+  padding: 0.3rem 0.5rem; border-radius: 6px; color: var(--ink); text-decoration: none;
+}
+nav.index li a:hover { background: var(--accent-soft); }
+nav.index li a .n { font: 500 0.75rem var(--mono); color: var(--muted); }
+nav.index li.done a { color: var(--muted); }
+nav.index li.done a .n { color: var(--ok); }
+nav.index li.done a .n::before { content: "✓ "; }
+nav.index .group { font: 600 0.7rem/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding: 0.8rem 0.5rem 0.2rem; }
+
+main { display: grid; gap: 1.5rem; min-width: 0; }
+
+/* A lab */
+section.lab { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 1.5rem; display: grid; gap: 1rem; min-width: 0; scroll-margin-top: 1rem; }
+@media (max-width: 520px) { section.lab { padding: 1.1rem; } }
+.lab-head { display: flex; gap: 0.75rem 1rem; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+.lab-head .title { display: grid; gap: 0.35rem; min-width: 0; }
+.lab-head h2 { font-size: 1.55rem; }
+.lab-head .num { font: 600 0.78rem/1 var(--mono); color: var(--accent); letter-spacing: 0.04em; }
+.tags { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.tag { font: 500 0.72rem/1 var(--mono); padding: 0.3rem 0.5rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
+.tag.cost { background: var(--money-soft); color: var(--money); }
+.tag.warn { background: var(--warn-soft); color: var(--warn); }
+label.done-toggle { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.85rem; color: var(--muted); cursor: pointer; user-select: none; padding: 0.3rem 0.1rem; }
+label.done-toggle input { width: 1.05rem; height: 1.05rem; accent-color: var(--ok); }
+.goal { margin: 0; max-width: 72ch; }
+
+ol.steps { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 1.1rem; }
+ol.steps > li { counter-increment: step; display: grid; grid-template-columns: 1.9rem minmax(0, 1fr); gap: 0.25rem 0.6rem; }
+ol.steps > li::before {
+  content: counter(step); font: 600 0.78rem/1.9rem var(--mono); text-align: center;
+  width: 1.9rem; height: 1.9rem; border-radius: 50%; border: 1px solid var(--line); color: var(--muted);
+}
+ol.steps > li > div { display: grid; gap: 0.55rem; min-width: 0; padding-top: 0.15rem; }
+ol.steps p { margin: 0; max-width: 72ch; }
+
+/* Code */
+.code { position: relative; background: var(--code-bg); border-radius: 8px; min-width: 0; }
+.code .term { font: 600 0.68rem/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--code-dim); padding: 0.65rem 0.9rem 0; }
+.code pre { margin: 0; padding: 0.6rem 0.9rem 0.85rem; overflow-x: auto; font: 0.82rem/1.55 var(--mono); color: var(--code-fg); }
+.code pre .c { color: var(--code-dim); }
+.code pre .h { color: var(--code-hl); }
+.code button.copy {
+  position: absolute; top: 0.45rem; right: 0.45rem; font: 500 0.72rem var(--mono);
+  background: transparent; color: var(--code-dim); border: 1px solid #2c3a4d; border-radius: 5px; padding: 0.25rem 0.55rem; cursor: pointer;
+}
+.code button.copy:hover { color: var(--code-fg); border-color: var(--code-dim); }
+.expect { border: 1px dashed var(--line); border-radius: 8px; min-width: 0; }
+.expect .lbl { font: 600 0.68rem/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ok); padding: 0.65rem 0.9rem 0; }
+.expect pre { margin: 0; padding: 0.55rem 0.9rem 0.8rem; overflow-x: auto; font: 0.8rem/1.5 var(--mono); color: var(--ink); }
+
+/* Notes */
+.note { border-radius: 8px; padding: 0.8rem 1rem; font-size: 0.92rem; display: grid; gap: 0.35rem; }
+.note p { margin: 0; max-width: 72ch; }
+.note .k { font: 600 0.68rem/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
+.note.why { background: var(--accent-soft); }
+.note.why .k { color: var(--accent); }
+.note.try { background: var(--ok-soft); }
+.note.try .k { color: var(--ok); }
+.note.careful { background: var(--warn-soft); }
+.note.careful .k { color: var(--warn); }
+.note ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.2rem; }
+
+/* Tables */
+.tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+table { border-collapse: collapse; width: 100%; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+th { font: 600 0.72rem var(--mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); background: var(--bg); }
+td.num { text-align: right; font-family: var(--mono); }
+td.money { color: var(--money); font-weight: 600; }
+
+/* Cost math */
+.math { font: 0.86rem/1.7 var(--mono); background: var(--money-soft); border-radius: 8px; padding: 0.8rem 1rem; overflow-x: auto; }
+.math .total { color: var(--money); font-weight: 600; }
+
+/* Flow diagram */
+.flow { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; font: 0.78rem/1.3 var(--mono); }
+.flow span { padding: 0.35rem 0.55rem; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
+.flow i { color: var(--muted); font-style: normal; }
+.flow span.key { border-color: var(--accent); color: var(--accent); }
+
+footer { color: var(--muted); font-size: 0.82rem; padding-block: 0 3rem; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="eyebrow">Token Economics · Phase 1 · Enforce</div>
+    <h1>P1 Enforce Lab</h1>
+    <p>Twelve short hands-on labs that cover everything P1 does: a policy engine inside the gateway that can refuse a request before it costs money, with budgets (reserve, then true up), a turn cap, a loop guard, provider health and a read-only dashboard. Every lab uses a fake provider and costs nothing; nothing calls a real model.</p>
+    <div class="facts">
+      <span>gateway <b>:8800</b></span>
+      <span>fake provider <b>:8801</b></span>
+      <span>dashboard <b>:8802</b></span>
+      <span>state <b>~/te-lab-p1/state</b></span>
+      <span>about <b>60–90 min</b></span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap grid">
+  <nav class="index" aria-label="Labs">
+    <div class="progress">
+      <span id="progress-text">0 of 12 labs done</span>
+      <div class="bar" aria-hidden="true"><span id="progress-bar"></span></div>
+    </div>
+    <ol id="toc">
+      <li class="group">Set up</li>
+      <li data-lab="lab-0"><a href="#lab-0"><span class="n">00</span>Three terminals</a></li>
+      <li class="group">The policy engine</li>
+      <li data-lab="lab-1"><a href="#lab-1"><span class="n">01</span>The policy file</a></li>
+      <li data-lab="lab-2"><a href="#lab-2"><span class="n">02</span>Turn cap</a></li>
+      <li data-lab="lab-3"><a href="#lab-3"><span class="n">03</span>Loop guard, order</a></li>
+      <li class="group">Budgets</li>
+      <li data-lab="lab-4"><a href="#lab-4"><span class="n">04</span>Spend, alerts, 402</a></li>
+      <li data-lab="lab-5"><a href="#lab-5"><span class="n">05</span>Reserve, true up</a></li>
+      <li data-lab="lab-6"><a href="#lab-6"><span class="n">06</span>Scopes, wildcard</a></li>
+      <li data-lab="lab-7"><a href="#lab-7"><span class="n">07</span>Unpriced, advisory</a></li>
+      <li class="group">When things break</li>
+      <li data-lab="lab-8"><a href="#lab-8"><span class="n">08</span>Broken config</a></li>
+      <li data-lab="lab-9"><a href="#lab-9"><span class="n">09</span>Backend health</a></li>
+      <li class="group">Reading the data</li>
+      <li data-lab="lab-10"><a href="#lab-10"><span class="n">10</span>Dashboard and API</a></li>
+      <li class="group">Going further</li>
+      <li data-lab="lab-11"><a href="#lab-11"><span class="n">11</span>Tests and clean-up</a></li>
+    </ol>
+  </nav>
+
+  <main>
+
+<!-- ============================================================ LAB 0 -->
+<section class="lab" id="lab-0">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 00</span><h2>Three terminals</h2>
+      <div class="tags"><span class="tag">setup</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-0"> Done</label>
+  </div>
+  <p class="goal">You will run a fake model provider, the gateway, and your own commands side by side. Everything uses its own state folder and ports, so a real gateway on 8787 and your real <code>~/.token-economics</code> stay untouched. P1 adds nothing you must install: enforcement is already inside the gateway, switched off until a policy file says otherwise.</p>
+  <div class="flow" aria-label="Request path"><span>T3: curl / claude</span><i>→</i><span class="key">T2: gateway :8800 (policy engine)</span><i>→</i><span>T1: fake provider :8801</span><i>…</i><span class="key">decisions.jsonl · alerts.jsonl · budgets.sqlite</span></div>
+  <ol class="steps">
+    <li><div>
+      <p>Install the workspace once, then check the lab ports are free. No output from <code>lsof</code> means free.</p>
+      <div class="code"><div class="term">any terminal</div><pre>cd ~/HRMS/token-economics
+uv sync --all-packages
+lsof -iTCP:8800 -iTCP:8801 -iTCP:8802 -sTCP:LISTEN</pre></div>
+    </div></li>
+    <li><div>
+      <p>Open three terminals (T1, T2, T3). In <b>each</b> one, go to the repo and load the lab helpers. They set the state folder and define the helpers listed below.</p>
+      <div class="code"><div class="term">T1, T2 and T3</div><pre>cd ~/HRMS/token-economics
+source docs/labs/p1/lab.sh</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>lab ready: state /Users/you/te-lab-p1/state, gateway http://127.0.0.1:8800, fake provider http://127.0.0.1:8801</pre></div>
+      <div class="tbl"><table><thead><tr><th>Helper</th><th>What it does</th></tr></thead><tbody><tr><td><code>cc -d '&lt;json&gt;'</code></td><td>A Claude Code-shaped Messages call through the gateway (from P0). Add <code>-i</code> to see the response headers.</td></tr><tr><td><code>ccf &lt;file&gt;</code></td><td>The same, with the request body read from a file. Used with <code>make_body.py</code>.</td></tr><tr><td><code>stats</code>, <code>health</code></td><td>Gateway counters, and the full <code>/_te/health</code> JSON.</td></tr><tr><td><code>loaded</code></td><td>What the policy engine has loaded, and which features failed to start.</td></tr><tr><td><code>backends</code></td><td>Per-provider health state and counts, from <code>/_te/health</code>.</td></tr><tr><td><code>ledger</code></td><td>Ledger rows, oldest first (from P0).</td></tr><tr><td><code>decisions [n]</code></td><td>The last n lines of <code>decisions.jsonl</code>, one short line each.</td></tr><tr><td><code>alerts [n]</code></td><td>The last n lines of <code>alerts.jsonl</code>, as stored.</td></tr><tr><td><code>last</code></td><td>The last request the fake provider received, exactly as it arrived.</td></tr></tbody></table></div>
+    </div></li>
+    <li><div>
+      <p>Start the fake provider. <code>slow_provider.py</code> is the P0 fake, imported unchanged, plus one extra scenario (<code>lab_scenario: slow</code>) that holds a stream open so Lab 05 can look at a request that is still in flight.</p>
+      <div class="code"><div class="term">T1</div><pre>uv run python docs/labs/p1/slow_provider.py --port 8801</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>fake provider on http://127.0.0.1:8801 (adds lab_scenario=slow)</pre></div>
+    </div></li>
+    <li><div>
+      <p>Start the gateway, sending both providers to the fake.</p>
+      <div class="code"><div class="term">T2</div><pre>TOKEN_ECONOMICS_UPSTREAM_ANTHROPIC=$FAKE TOKEN_ECONOMICS_UPSTREAM_OPENAI=$FAKE \
+  uv run token-economics-gateway --port 8800</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>token-economics gateway on http://127.0.0.1:8800  state: /Users/you/te-lab-p1/state</pre></div>
+    </div></li>
+    <li><div>
+      <p>Create your key and save it. The key is shown once; use your own value.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics init --tenant devx --team platform --caller dhruv --port 8800
+export KEY=vk-<span class="h">paste-your-key-here</span></pre></div>
+      <div class="expect"><div class="lbl">You should see (abridged; the key and its id will differ)</div><pre>virtual key for dhruv@devx: vk-IIf_…QgY9  (id 24010f1eb161c01c)
+This key is shown once; only its hash is stored.
+...
+Requests are observed. Nothing is blocked until a policy is switched on (token-economics policy show).</pre></div>
+    </div></li>
+    <li><div>
+      <p>Write a tiny request body to a file and send it. <code>make_body.py turns 0</code> makes a one-message conversation. Bodies live in <code>$LABDIR</code>, next to the state folder, so they are never scanned as state.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run python docs/labs/p1/make_body.py turns 0 $LABDIR/hi.json
+ccf $LABDIR/hi.json
+stats
+ledger "caller,model,cost_estimate_usd"
+loaded</pre></div>
+      <div class="expect"><div class="lbl">You should see (abridged; the response id will differ)</div><pre>wrote /Users/you/te-lab-p1/hi.json (turns 0, 137 bytes)
+{"id": "msg_lab_e703420e8e6c", "type": "message", ... "usage": {"input_tokens": 12, ...}}
+[HTTP 200]
+{"requests":1,"rows":1}
+caller  model              cost_estimate_usd
+------  -----------------  -----------------
+dhruv   claude-sonnet-5-5  0.019724
+loaded  : nothing (every feature off)
+problems: none</pre></div>
+    </div></li>
+  </ol>
+  <div class="note careful"><span class="k">Careful</span><p>If a command seems to touch your real data, check <code>echo $TOKEN_ECONOMICS_STATE_DIR</code> in that terminal. Every lab command reads it. Never use port 8787 here.</p></div>
+  <div class="note why"><span class="k">Why it matters</span><p>With no <code>policy.json</code> the gateway is the P0 observer: it forwards and records, and blocks nothing. That is the baseline every P1 lab changes one switch at a time. The fake always reports the same usage (50,000 cache-read tokens and so on), so <b>every call costs exactly $0.019724 on Sonnet 5.5</b>. That makes the budget arithmetic in Labs 04 to 07 easy to follow.</p></div>
+</section>
+
+<!-- ============================================================ LAB 1 -->
+<section class="lab" id="lab-1">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 01 · feature #13</span><h2>The policy file</h2>
+      <div class="tags"><span class="tag">off · advisory · enforced</span><span class="tag">hot reload</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-1"> Done</label>
+  </div>
+  <p class="goal">Every P1 feature is <b>off by default</b> and has three modes: <code>off</code>, <code>advisory</code> (log what it would block, block nothing) and <code>enforced</code>. The modes live in one file, <code>policy.json</code>, in the state folder. The gateway re-reads it when it changes, so no restart is ever needed.</p>
+  <ol class="steps">
+    <li><div>
+      <p>Look at the policy before there is one.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics policy show</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>no policy: every feature is off, the gateway only observes</pre></div>
+    </div></li>
+    <li><div>
+      <p>Switch the turn cap on in advisory mode and give it a limit. <code>policy set</code> takes a feature, a key and a value; the value is read as JSON when it parses, otherwise kept as a string.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics policy mode turn_cap advisory
+uv run token-economics policy set turn_cap default 3
+cat $TOKEN_ECONOMICS_STATE_DIR/policy.json</pre></div>
+      <div class="expect"><div class="lbl">You should see (abridged)</div><pre>| feature | mode | settings |
+|---|---|---|
+| turn_cap | advisory |  |
+...
+| turn_cap | advisory | {"default": 3} |
+...
+{
+  "features": {
+    "turn_cap": {
+      "mode": "advisory",
+      "default": 3
+    }
+  }
+}</pre></div>
+    </div></li>
+    <li><div>
+      <p>Ask the running gateway what it loaded. You did not restart it. <code>loaded</code> reads the <code>policy</code> and <code>policy_problems</code> fields of <code>/_te/health</code>.</p>
+      <div class="code"><div class="term">T3</div><pre>loaded</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>loaded  : {'turn_cap': 'advisory'}
+problems: none</pre></div>
+    </div></li>
+    <li><div>
+      <p>Edit the file by hand instead of with the CLI: change <code>advisory</code> to <code>off</code>. The gateway notices because the file's modification time and size changed.</p>
+      <div class="code"><div class="term">T3</div><pre>python3 - &lt;&lt;'EOF'
+import os, pathlib
+p = pathlib.Path(os.environ["TOKEN_ECONOMICS_STATE_DIR"]) / "policy.json"
+p.write_text(p.read_text().replace('"advisory"', '"off"'))
+EOF
+loaded
+uv run token-economics policy show</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>loaded  : nothing (every feature off)
+problems: none
+| feature | mode | settings |
+|---|---|---|
+| turn_cap | off | {"default": 3} |
+...</pre></div>
+    </div></li>
+    <li><div>
+      <p>Switch it back on, then look at the audit trail. Every CLI policy change is written to the append-only audit log (the OS user name column is left out here).</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics policy mode turn_cap advisory &gt; /dev/null
+loaded
+sqlite3 -header -column "$TOKEN_ECONOMICS_STATE_DIR/tenancy.sqlite" "select action, subject from audit"</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>loaded  : {'turn_cap': 'advisory'}
+problems: none
+action               subject
+-------------------  ----------------
+key_issued           24010f1eb161c01c
+policy_mode_changed  turn_cap
+policy_changed       turn_cap
+policy_mode_changed  turn_cap</pre></div>
+    </div></li>
+  </ol>
+  <div class="note why"><span class="k">Why it matters</span><p>Limits that live outside the agent have to be changeable in seconds and safe to try. Advisory mode lets you watch a limit on real traffic first. Hot reload means a bad limit can be switched off without a deploy. Only switched-on features are even loaded, one at a time, so a broken package breaks only itself (Lab 08).</p></div>
+  <div class="note careful"><span class="k">Careful</span><p>The CLI rewrites the whole file each time, so edit it by hand only when no one is running a CLI command. Deleting <code>policy.json</code>, or leaving it as invalid JSON, switches <b>every</b> feature off, budgets included (Lab 08 shows this).</p></div>
+  <div class="note try"><span class="k">Explore</span><p><code>services/policy/src/token_economics_svc_policy/engine.py</code>: <code>_features()</code> is the hot reload (a stamp of mtime and size). <code>PolicyService.before()</code> is where <code>advisory</code> becomes <code>would_block</code>. Unit test: <code>test_policy_file_changes_apply_without_a_restart</code>.</p></div>
+</section>
+
+<!-- ============================================================ LAB 2 -->
+<section class="lab" id="lab-2">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 02 · features #13, #15</span><h2>Turn cap, advisory then enforced</h2>
+      <div class="tags"><span class="tag warn">429 turn_cap_reached</span><span class="tag">decisions.jsonl</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-2"> Done</label>
+  </div>
+  <p class="goal">The turn cap refuses a request when the conversation already has as many assistant turns as the model's cap. It is the simplest feature, so use it to learn the engine's two modes, the decision log and the shape of a refusal.</p>
+  <ol class="steps">
+    <li><div>
+      <p>Make two request bodies: one with 2 assistant messages and one with 3. The cap is 3 (<code>default</code>, from Lab 01), so a request carrying 3 or more is over.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run python docs/labs/p1/make_body.py turns 2 $LABDIR/turns2.json
+uv run python docs/labs/p1/make_body.py turns 3 $LABDIR/turns3.json</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>wrote /Users/you/te-lab-p1/turns2.json (turns 2, 315 bytes)
+wrote /Users/you/te-lab-p1/turns3.json (turns 3, 404 bytes)</pre></div>
+    </div></li>
+    <li><div>
+      <p>The turn cap is still <b>advisory</b>. Send the 3-turn body. It goes through, and the engine records what it would have done.</p>
+      <div class="code"><div class="term">T3</div><pre>ccf $LABDIR/turns3.json | tail -1
+decisions
+tail -1 $TOKEN_ECONOMICS_STATE_DIR/decisions.jsonl
+stats</pre></div>
+      <div class="expect"><div class="lbl">You should see (times and ids will differ)</div><pre>[HTTP 200]
+22:45:34 turn_cap   advisory  would_block  turn_cap_reached   429 dhruv
+{"ts": "2026-11-24T22:45:34.020851+00:00", "feature": "turn_cap", "mode": "advisory", "code": "turn_cap_reached", "action": "would_block", "status": 429, "tenant": "devx", "team": "platform", "caller": "dhruv", "session_id": "lab-session-1", "harness": "claude_code", "model": "claude-sonnet-5-5", "request_id": "5e4153b5677e4f58b986592b711edf49"}
+{"requests":2,"rows":2}</pre></div>
+    </div></li>
+    <li><div>
+      <p>Switch to <b>enforced</b>, then send both bodies. The 2-turn body passes. The 3-turn body is refused; <code>-i</code> shows the response headers.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics policy mode turn_cap enforced &gt; /dev/null
+ccf $LABDIR/turns2.json | tail -1
+ccf $LABDIR/turns3.json -i</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>[HTTP 200]
+HTTP/1.1 429 Too Many Requests
+x-token-economics-blocked: turn_cap_reached
+x-should-retry: false
+content-length: 212
+content-type: application/json
+
+{"type": "error", "error": {"type": "rate_limit_error", "message": "Turn cap reached: this conversation has 3 turns and the cap for claude-sonnet-5-5 is 3. Start a new session or ask an admin to raise the cap."}}
+[HTTP 429]</pre></div>
+    </div></li>
+    <li><div>
+      <p>The refusal is in Anthropic's own error shape, so Claude Code prints the message. <code>x-should-retry: false</code> stops the client retrying, and <code>x-token-economics-blocked</code> names the reason. Now prove the blocked request never reached the provider: the counters show one block and no new row, and the last request the fake saw is the 2-turn body (5 messages), not the 3-turn one (7).</p>
+      <div class="code"><div class="term">T3</div><pre>decisions
+stats
+ledger "caller,model,cost_estimate_usd"
+last | python3 -c "import json,sys; print(len(json.load(sys.stdin)['body']['messages']), 'messages')"</pre></div>
+      <div class="expect"><div class="lbl">You should see (the three rows are Lab 00's call plus the two that passed; times will differ)</div><pre>22:45:34 turn_cap   advisory  would_block  turn_cap_reached   429 dhruv
+22:45:34 turn_cap   enforced  blocked      turn_cap_reached   429 dhruv
+{"requests":4,"rows":3,"blocked":1}
+caller  model              cost_estimate_usd
+------  -----------------  -----------------
+dhruv   claude-sonnet-5-5  0.019724
+dhruv   claude-sonnet-5-5  0.019724
+dhruv   claude-sonnet-5-5  0.019724
+5 messages</pre></div>
+    </div></li>
+    <li><div>
+      <p>Per-model caps. <code>caps</code> holds exact model ids; <code>default</code> covers the rest. Give Sonnet 5.5 a cap of 2, then send a 2-turn body for Sonnet, for Haiku, and for a dated id that is not an exact match.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics policy set turn_cap caps '{"claude-sonnet-5-5": 2}' &gt; /dev/null
+ccf $LABDIR/turns2.json | tail -2
+uv run python docs/labs/p1/make_body.py turns 2 $LABDIR/turns2-haiku.json --model claude-haiku-5-5
+ccf $LABDIR/turns2-haiku.json | tail -1
+uv run python docs/labs/p1/make_body.py turns 2 $LABDIR/turns2-dated.json --model claude-sonnet-5-5-20260101
+ccf $LABDIR/turns2-dated.json | tail -1</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>{"type": "error", "error": {"type": "rate_limit_error", "message": "Turn cap reached: this conversation has 2 turns and the cap for claude-sonnet-5-5 is 2. Start a new session or ask an admin to raise the cap."}}
+[HTTP 429]
+wrote .../turns2-haiku.json (turns 2, 314 bytes)
+[HTTP 200]
+wrote .../turns2-dated.json (turns 2, 324 bytes)
+[HTTP 200]</pre></div>
+    </div></li>
+  </ol>
+  <div class="note why"><span class="k">Why it matters</span><p>A conversation that runs for dozens of turns pays for its whole history on every call. Stopping it at a number you chose, at the gateway, works for any client. The same block/would-block split (and the same decision log) is used by every feature, so what you learn here applies to budgets and the loop guard.</p></div>
+  <div class="note careful"><span class="k">Careful</span><ul><li>Model ids match <b>exactly</b>: the dated id in step 5 got the <code>default</code> cap of 3, not Sonnet's cap of 2.</li><li>The cap has no reminder or redirect: it only refuses. Claude Code shows a 429 as "Server is temporarily limiting requests" (ADR 0002). The number is set by hand: <code>p75_caps()</code> exists but nothing feeds it a baseline yet.</li></ul></div>
+  <div class="note try"><span class="k">Explore</span><p><code>features/turn-cap/src/token_economics_feat_turn_cap/turn_cap.py</code> is about 60 lines. The refusal headers are built in <code>refusal()</code> in <code>apps/gateway/src/token_economics_app_gateway/app.py</code>. Integration test: <code>test_turn_cap_refuses_a_conversation_past_its_cap</code>.</p></div>
+</section>
+
+<!-- ============================================================ LAB 3 -->
+<section class="lab" id="lab-3">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 03 · features #16, #13</span><h2>Loop guard, and who goes first</h2>
+      <div class="tags"><span class="tag warn">429 repeated_failure</span><span class="tag">order</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-3"> Done</label>
+  </div>
+  <p class="goal">The loop guard refuses a request when the same tool call has just failed with the same input several times in a row (default 2). The gateway reads this from the request body: it matches each <code>tool_result</code> with <code>is_error: true</code> to the <code>tool_use</code> it answers, and hashes the tool name and input.</p>
+  <ol class="steps">
+    <li><div>
+      <p>Switch the turn cap off and the loop guard on. Then build five bodies with <code>make_body.py loop N</code>: N rounds of "the assistant ran <code>pytest -x tests/</code>, the tool result was an error". <code>--last-ok</code> makes the newest result a success; <code>--vary</code> gives each call a different command.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics policy mode turn_cap off &gt; /dev/null
+uv run token-economics policy mode loop_guard enforced
+uv run python docs/labs/p1/make_body.py loop 1 $LABDIR/loop-1.json
+uv run python docs/labs/p1/make_body.py loop 2 $LABDIR/loop-2.json
+uv run python docs/labs/p1/make_body.py loop 3 $LABDIR/loop-3.json
+uv run python docs/labs/p1/make_body.py loop 2 $LABDIR/loop-2-ok.json --last-ok
+uv run python docs/labs/p1/make_body.py loop 2 $LABDIR/loop-2-vary.json --vary</pre></div>
+      <div class="expect"><div class="lbl">You should see (abridged)</div><pre>| feature | mode | settings |
+|---|---|---|
+| turn_cap | off | {"default": 3, "caps": {"claude-sonnet-5-5": 2}} |
+| loop_guard | enforced |  |
+...
+wrote .../loop-1.json (loop 1, 394 bytes)
+wrote .../loop-2.json (loop 2, 655 bytes)
+wrote .../loop-3.json (loop 3, 916 bytes)
+wrote .../loop-2-ok.json (loop 2, 637 bytes)
+wrote .../loop-2-vary.json (loop 2, 657 bytes)</pre></div>
+    </div></li>
+    <li><div>
+      <p>Look at the shape of <code>loop-2.json</code>: two identical failing calls.</p>
+      <div class="code"><div class="term">T3</div><pre>python3 - &lt;&lt;'EOF'
+import json, os
+for m in json.load(open(os.environ["LABDIR"] + "/loop-2.json"))["messages"]:
+    c = m["content"]
+    print(m["role"].ljust(9), c if isinstance(c, str) else [(b["type"], b.get("name"), b.get("input"), b.get("is_error")) for b in c])
+EOF</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>user      run the tests
+assistant [('tool_use', 'Bash', {'command': 'pytest -x tests/'}, None)]
+user      [('tool_result', None, None, True)]
+assistant [('tool_use', 'Bash', {'command': 'pytest -x tests/'}, None)]
+user      [('tool_result', None, None, True)]</pre></div>
+    </div></li>
+    <li><div>
+      <p>Send them. One failure passes; two identical failures in a row are refused; a streak broken by a success, or by different inputs, passes; three are refused with the count in the message.</p>
+      <div class="code"><div class="term">T3</div><pre>ccf $LABDIR/loop-1.json | tail -1
+ccf $LABDIR/loop-2.json -i
+ccf $LABDIR/loop-2-ok.json | tail -1
+ccf $LABDIR/loop-2-vary.json | tail -1
+ccf $LABDIR/loop-3.json | tail -2
+decisions 2</pre></div>
+      <div class="expect"><div class="lbl">You should see (abridged; times will differ)</div><pre>[HTTP 200]
+HTTP/1.1 429 Too Many Requests
+x-token-economics-blocked: repeated_failure
+x-should-retry: false
+content-length: 187
+content-type: application/json
+
+{"type": "error", "error": {"type": "rate_limit_error", "message": "Loop guard: the same tool call has failed 2 times in a row with the same input. Change the approach before retrying."}}
+[HTTP 429]
+[HTTP 200]
+[HTTP 200]
+{"type": "error", "error": {... "message": "Loop guard: the same tool call has failed 3 times in a row with the same input. ..."}}
+[HTTP 429]
+22:45:58 loop_guard enforced  blocked      repeated_failure   429 dhruv
+22:45:58 loop_guard enforced  blocked      repeated_failure   429 dhruv</pre></div>
+    </div></li>
+    <li><div>
+      <p>Change the threshold with <code>policy set</code>. At 3, the 2-failure body passes and the 3-failure body is still refused. Put it back to 2 afterwards.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics policy set loop_guard repeat_failures 3 &gt; /dev/null
+ccf $LABDIR/loop-2.json | tail -1
+ccf $LABDIR/loop-3.json | tail -1
+uv run token-economics policy set loop_guard repeat_failures 2 &gt; /dev/null</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>[HTTP 200]
+[HTTP 429]</pre></div>
+    </div></li>
+    <li><div>
+      <p>Order. Features run in the order given by <code>order</code> (default: budgets, turn_cap, loop_guard; others are appended alphabetically); the first one to block wins. Switch the turn cap back on (Sonnet's cap of 2 from Lab 02 is still in the file). <code>loop-2.json</code> now breaks <b>both</b> rules.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics policy mode turn_cap enforced &gt; /dev/null
+ccf $LABDIR/loop-2.json | tail -2
+loaded</pre></div>
+      <div class="expect"><div class="lbl">You should see (abridged)</div><pre>{"type": "error", "error": {"type": "rate_limit_error", "message": "Turn cap reached: this conversation has 2 turns and the cap for claude-sonnet-5-5 is 2. ..."}}
+[HTTP 429]
+loaded  : {'turn_cap': 'enforced', 'loop_guard': 'enforced'}
+problems: none</pre></div>
+    </div></li>
+    <li><div>
+      <p>Add an <code>order</code> to the file by hand. <code>loaded</code> lists features in run order, and the same request is now refused by the loop guard.</p>
+      <div class="code"><div class="term">T3</div><pre>python3 - &lt;&lt;'EOF'
+import json, os, pathlib
+p = pathlib.Path(os.environ["TOKEN_ECONOMICS_STATE_DIR"]) / "policy.json"
+policy = json.loads(p.read_text())
+policy["order"] = ["loop_guard", "turn_cap"]
+p.write_text(json.dumps(policy, indent=2))
+EOF
+loaded
+ccf $LABDIR/loop-2.json | tail -2
+decisions 2</pre></div>
+      <div class="expect"><div class="lbl">You should see (abridged)</div><pre>loaded  : {'loop_guard': 'enforced', 'turn_cap': 'enforced'}
+problems: none
+{"type": "error", "error": {"type": "rate_limit_error", "message": "Loop guard: the same tool call has failed 2 times in a row with the same input. ..."}}
+[HTTP 429]
+22:45:59 turn_cap   enforced  blocked      turn_cap_reached   429 dhruv
+22:45:59 loop_guard enforced  blocked      repeated_failure   429 dhruv</pre></div>
+    </div></li>
+    <li><div>
+      <p>Reset for the budget labs by deleting the file. That is hot-reloaded too: everything goes back to off.</p>
+      <div class="code"><div class="term">T3</div><pre>rm $TOKEN_ECONOMICS_STATE_DIR/policy.json
+loaded
+ccf $LABDIR/loop-3.json | tail -1</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>loaded  : nothing (every feature off)
+problems: none
+[HTTP 200]</pre></div>
+    </div></li>
+  </ol>
+  <div class="note why"><span class="k">Why it matters</span><p>A looping agent re-sends its whole history on every retry, so a loop is the most expensive way to fail. The guard keys on tool name plus input, never on text, and stores only a 16-character hash. Order matters because only the first block is reported and later features never run for that request.</p></div>
+  <div class="note careful"><span class="k">Careful</span><p>"Redirect, then stop" is not built: the guard only stops. It reads the Anthropic Messages shape, so Claude Code and the SDK are covered and the Codex CLI is not. A tool result with no matching <code>tool_use</code> in the same body cannot be compared and is ignored.</p></div>
+  <div class="note try"><span class="k">Explore</span><p>How <code>facts</code> counts repeats: <code>facts()</code> in <code>features/harness-adapters/src/token_economics_feat_harness_adapters/_anthropic_wire.py</code> (<code>trailing_repeat_failures</code>). The guard: <code>features/loop-guard/src/token_economics_feat_loop_guard/loop_guard.py</code>. Integration test: <code>test_loop_guard_stops_at_the_first_repeated_failure</code>.</p></div>
+</section>
+
+<!-- ============================================================ LAB 4 -->
+<section class="lab" id="lab-4">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 04 · feature #14</span><h2>A budget that spends, alerts and refuses</h2>
+      <div class="tags"><span class="tag warn">402 budget_exhausted</span><span class="tag cost">alerts 75 / 90 / 100</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-4"> Done</label>
+  </div>
+  <p class="goal">A budget is a dollar limit for one scope in one window. Put one on your own key and spend it down with the fake provider. You will see the spend grow after every response, three alerts fire, and the next request refused with a 402 before it reaches the provider.</p>
+  <ol class="steps">
+    <li><div>
+      <p>Find your key's id (the first 16 hex characters of its hash), then set a budget of five cents a day on it, enforced. The <code>budget set</code> command also switches the budgets feature on. The status table at the bottom stays empty until the gateway has loaded the new policy, so ask it with <code>loaded</code> first.</p>
+      <div class="code"><div class="term">T3</div><pre>KEYID=$(uv run token-economics key list | awk -F'|' '/dhruv/ {gsub(/ /, "", $2); print $2}')
+echo $KEYID
+uv run token-economics budget set --scope key --match $KEYID --window day --usd 0.05 --mode enforced
+loaded
+uv run token-economics budget list</pre></div>
+      <div class="expect"><div class="lbl">You should see (the key id will differ)</div><pre>24010f1eb161c01c
+budgets are enforced
+| scope | match | window | limit |
+|---|---|---|---|
+| key | 24010f1eb161c01c | day | $0.05 |
+loaded  : {'budgets': 'enforced'}
+problems: none
+budgets are enforced
+| scope | match | window | limit |
+|---|---|---|---|
+| key | 24010f1eb161c01c | day | $0.05 |
+
+| budget | window | spent | held | limit | used |
+|---|---|---|---|---|---|
+| key:24010f1eb161c01c | day | $0.0000 | $0.0000 | $0.05 | 0% |</pre></div>
+    </div></li>
+    <li><div>
+      <p>Send two calls. Each costs $0.019724 (Lab 00). After the second, spend is 79 percent of the limit, which crosses the 75 percent line, and one alert is written.</p>
+      <div class="code"><div class="term">T3</div><pre>ccf $LABDIR/hi.json | tail -1; uv run token-economics budget list | tail -1
+ccf $LABDIR/hi.json | tail -1; uv run token-economics budget list | tail -1
+alerts</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>[HTTP 200]
+| key:24010f1eb161c01c | day | $0.0197 | $0.0000 | $0.05 | 39% |
+[HTTP 200]
+| key:24010f1eb161c01c | day | $0.0394 | $0.0000 | $0.05 | 79% |
+{"ts": "2026-11-24T22:46:09.346434+00:00", "scope": "key:24010f1eb161c01c", "window": "day", "period": "2026-11-24", "threshold": "0.75", "used_usd": "0.039448", "limit_usd": "0.05", "used_share": "0.7890"}</pre></div>
+    </div></li>
+    <li><div>
+      <p>A third call is still allowed: spend ($0.0394) plus the small amount reserved for it is under $0.05. Its real cost then takes spend over the limit, so the 90 and 100 percent alerts fire together.</p>
+      <div class="code"><div class="term">T3</div><pre>ccf $LABDIR/hi.json | tail -1; uv run token-economics budget list | tail -1
+alerts 2</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>[HTTP 200]
+| key:24010f1eb161c01c | day | $0.0592 | $0.0000 | $0.05 | 118% |
+{"ts": "2026-11-24T22:46:09.614670+00:00", "scope": "key:24010f1eb161c01c", "window": "day", "period": "2026-11-24", "threshold": "0.9", "used_usd": "0.059172", "limit_usd": "0.05", "used_share": "1.1834"}
+{"ts": "2026-11-24T22:46:09.614670+00:00", "scope": "key:24010f1eb161c01c", "window": "day", "period": "2026-11-24", "threshold": "1", "used_usd": "0.059172", "limit_usd": "0.05", "used_share": "1.1834"}</pre></div>
+    </div></li>
+    <li><div>
+      <p>The fourth call is refused. Look at the whole response.</p>
+      <div class="code"><div class="term">T3</div><pre>ccf $LABDIR/hi.json -i</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>HTTP/1.1 402 Payment Required
+x-token-economics-blocked: budget_exhausted
+x-should-retry: false
+content-length: 215
+content-type: application/json
+
+{"type": "error", "error": {"type": "billing_error", "message": "Budget exhausted for key:24010f1eb161c01c: $0.06 spent of $0.05 today (UTC); this request could cost up to $0.00. Ask an admin to raise the budget."}}
+[HTTP 402]</pre></div>
+    </div></li>
+    <li><div>
+      <p>Read the message: which budget, what was spent, the limit and window, and the most the request could cost. A fourth alert, <code>blocked</code>, is written once per budget and period, so a fifth call adds nothing. The refusal is also in the decision log and the counters; the provider never saw it (T1 printed nothing).</p>
+      <div class="code"><div class="term">T3</div><pre>decisions 1
+alerts 1
+ccf $LABDIR/hi.json | tail -1
+wc -l &lt; $TOKEN_ECONOMICS_STATE_DIR/alerts.jsonl
+stats</pre></div>
+      <div class="expect"><div class="lbl">You should see (the counters will differ if you took detours)</div><pre>22:46:09 budgets    enforced  blocked      budget_exhausted   402 dhruv
+{"ts": "2026-11-24T22:46:09.878086+00:00", "scope": "key:24010f1eb161c01c", "window": "day", "period": "2026-11-24", "threshold": "blocked", "used_usd": "0.059172", "limit_usd": "0.05", "used_share": "1.1834"}
+[HTTP 402]
+       4
+{"requests":22,"rows":13,"blocked":9,"unpriced":1}</pre></div>
+    </div></li>
+    <li><div>
+      <p>Raise the limit to a dollar. Policy reloads, so the next request is allowed. One quirk: <code>budget list</code> reads the budget store, which the gateway updates only when it next notices the policy change, so the table printed right after <code>budget set</code> still shows the old limit.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics budget set --scope key --match $KEYID --window day --usd 1 | tail -3
+ccf $LABDIR/hi.json | tail -1
+uv run token-economics budget list | tail -1</pre></div>
+      <div class="expect"><div class="lbl">You should see (the first row is the stale one)</div><pre>| budget | window | spent | held | limit | used |
+|---|---|---|---|---|---|
+| key:24010f1eb161c01c | day | $0.0592 | $0.0000 | $0.05 | 118% |
+[HTTP 200]
+| key:24010f1eb161c01c | day | $0.0789 | $0.0000 | $1.00 | 8% |</pre></div>
+    </div></li>
+  </ol>
+  <div class="note why"><span class="k">Why it matters</span><p>The budget is checked and charged at the gateway, so it holds for any client and cannot be edited out of a config file by the developer. A budget is the only feature that <b>fails closed</b> (Lab 08): if it cannot be checked, the request is refused rather than passed.</p></div>
+  <div class="note careful"><span class="k">Careful</span><p>The third call overshot: $0.0592 against $0.05. A request is allowed when spend plus its <b>estimated</b> worst case fits, and the estimate comes from the body size and <code>max_tokens</code>. This tiny body estimates about $0.003, but the fake reports 50,000 cache-read tokens whatever you send. With real traffic the estimate is much closer, but it is a body-size guess; the overshoot is not yet measured on real traffic (docs/P1-STATUS.md). Also: spend is counted only while the budget exists, and the message shows "up to $0.00" because the estimate rounds to cents. Budgets count API list prices, even for subscription logins.</p></div>
+  <div class="note try"><span class="k">Explore</span><p><code>features/budgets/src/token_economics_feat_budgets/feature.py</code> (<code>before</code> refuses, <code>after</code> true-ups and writes alerts) and <code>store.py</code> (the SQLite reserve and settle). Note the 402 carries no <code>retry-after</code> header even though the decision has <code>retry_after_s</code>: <code>refusal()</code> in the gateway only sets the two headers you saw. Tests: <code>test_alerts_fire_once_each_at_75_90_and_100_percent</code>, <code>test_request_over_budget_is_refused_at_the_gateway_and_never_reaches_the_provider</code>.</p></div>
+</section>
+
+<!-- ============================================================ LAB 5 -->
+<section class="lab" id="lab-5">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 05 · feature #14</span><h2>Reserve first, true up after</h2>
+      <div class="tags"><span class="tag">held vs spent</span><span class="tag">slow stream</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-5"> Done</label>
+  </div>
+  <p class="goal">Before a request goes upstream, the budget <b>holds</b> a worst-case amount. When the response ends, the hold is replaced by the real cost. You will watch a hold appear and disappear using the slow stream, then see why a big <code>max_tokens</code> can be refused on a nearly empty budget.</p>
+  <ol class="steps">
+    <li><div>
+      <p>Open a fourth terminal, T4, and load the helpers. Send a streamed call that stays open for about twelve seconds (one event every two seconds). <code>max_tokens</code> is 4096.</p>
+      <div class="code"><div class="term">T4</div><pre>cd ~/HRMS/token-economics
+source docs/labs/p1/lab.sh
+export KEY=vk-<span class="h">your-key</span>
+cc -N -d '{"model":"claude-sonnet-5-5","max_tokens":4096,"stream":true,"lab_scenario":"slow","lab_delay":2,"messages":[{"role":"user","content":"hi"}]}'</pre></div>
+      <div class="expect"><div class="lbl">T4 prints (abridged)</div><pre>event: message_start
+data: {...}
+... one event every two seconds ...
+[HTTP 200]</pre></div>
+    </div></li>
+    <li><div>
+      <p>Within those twelve seconds, run this in T3. The row shows $0.0454 <b>held</b> while nothing is spent yet, and the ledger has no row for this request yet. Run it again after the stream ends.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics budget list | tail -1
+sleep 12
+uv run token-economics budget list | tail -1
+ledger "response_id,cost_estimate_usd" | tail -1</pre></div>
+      <div class="expect"><div class="lbl">You should see (run the first command within 12 s of starting T4; the id will differ)</div><pre>| key:24010f1eb161c01c | day | $0.0789 | $0.0454 | $1.00 | 12% |
+| key:24010f1eb161c01c | day | $0.0986 | $0.0000 | $1.00 | 10% |
+msg_lab_35ad11f12f2a  0.019724</pre></div>
+    </div></li>
+    <li><div>
+      <p>The hold is $0.0454 but the real cost was $0.0197: the difference is returned. Work out the hold yourself. The body is 141 bytes, so the gateway estimates 141 ÷ 3 = 47 input tokens (<code>len(body) // 3</code>).</p>
+      <div class="math">input  47 × 1.5 (safety) × $4 (dearest input rate: the 1-hour cache write) =      282
+output 4096 (max_tokens) × $10                                      =   40,960
+                                                                      ------
+× 1.1 (region multiplier on every Anthropic row) ÷ 1,000,000   = <span class="total">$0.0453662</span> (held as $0.045367, rounded up)</div>
+    </div></li>
+    <li><div>
+      <p>Parallel requests each hold their own reservation until they finish. Start two slow calls at once (same command in two T4 windows, or with <code>&amp;</code>) and look.</p>
+      <div class="code"><div class="term">T4</div><pre>for i in 1 2; do cc -N -d '{"model":"claude-sonnet-5-5","max_tokens":4096,"stream":true,"lab_scenario":"slow","lab_delay":2,"messages":[{"role":"user","content":"hi"}]}' &gt; /dev/null &amp; done</pre></div>
+      <div class="code"><div class="term">T3</div><pre>sleep 3; uv run token-economics budget list | tail -1
+sleep 12; uv run token-economics budget list | tail -1</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>| key:24010f1eb161c01c | day | $0.0986 | $0.0907 | $1.00 | 19% |
+| key:24010f1eb161c01c | day | $0.1381 | $0.0000 | $1.00 | 14% |</pre></div>
+    </div></li>
+    <li><div>
+      <p>Now the pessimism. Issue a second key, give Alice a budget of three cents, and have her send the same body twice: once with <code>max_tokens</code> 4096, once with 256 (<code>hi.json</code>). Her key belongs to tenant <code>acme</code>.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics key issue --caller alice --tenant acme --team core
+export ALICE=vk-<span class="h">paste-alice-key</span>
+uv run token-economics budget set --scope caller --match alice --window day --usd 0.03 &gt; /dev/null
+KEY=$ALICE cc -i -d '{"model":"claude-sonnet-5-5","max_tokens":4096,"lab_scenario":"json","messages":[{"role":"user","content":"hi"}]}' | tail -4
+KEY=$ALICE ccf $LABDIR/hi.json | tail -1
+uv run token-economics budget list | tail -3</pre></div>
+      <div class="expect"><div class="lbl">You should see (abridged; the key will differ)</div><pre>vk-4ASW…YMmk
+id 945648a32c724322: shown once; only its hash is stored
+...
+content-type: application/json
+
+{"type": "error", "error": {"type": "billing_error", "message": "Budget exhausted for caller:alice: $0.00 spent of $0.03 today (UTC); this request could cost up to $0.05. Ask an admin to raise the budget."}}
+[HTTP 402]
+[HTTP 200]
+|---|---|---|---|---|---|
+| caller:alice | day | $0.0197 | $0.0000 | $0.03 | 66% |
+| key:24010f1eb161c01c | day | $0.1381 | $0.0000 | $1.00 | 14% |</pre></div>
+    </div></li>
+    <li><div>
+      <p>Remove Alice's budget again so it does not interfere with Lab 06.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics budget remove --scope caller --match alice --window day &gt; /dev/null</pre></div>
+    </div></li>
+  </ol>
+  <div class="note why"><span class="k">Why it matters</span><p>Without a reservation, ten parallel requests could all see "room left" and all spend it. Reserving the worst case first, inside one SQLite <code>BEGIN IMMEDIATE</code> transaction, makes the limit hold under concurrency; the true-up then returns the unused part. The price is pessimism: Alice had three cents and spent nothing, yet a request that *could* cost five cents was refused.</p></div>
+  <div class="note careful"><span class="k">Careful</span><p>The reservation assumes the whole prompt is written to the 1-hour cache and every <code>max_tokens</code> token is used. Claude Code sends a large <code>max_tokens</code>: "hi" on Sonnet 5.5 reserved about $1.60 for a call that cost $0.05 (docs/P1-STATUS.md). A budget has to leave that headroom. A reservation that is never settled (a crash) expires after <code>reservation_ttl_s</code>, 900 seconds by default.</p></div>
+  <div class="note try"><span class="k">Explore</span><p>Tests: <code>test_true_up_replaces_the_reservation_with_the_real_cost</code>, <code>test_parallel_requests_never_reserve_past_the_limit</code>, <code>test_a_leaked_reservation_expires</code>, and the integration test <code>test_key_never_exceeds_budget_by_more_than_measured_overshoot</code> (50 parallel requests against $1).</p></div>
+</section>
+
+<!-- ============================================================ LAB 6 -->
+<section class="lab" id="lab-6">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 06 · feature #14</span><h2>Scopes, the wildcard and windows</h2>
+      <div class="tags"><span class="tag">key · caller · team · tenant</span><span class="tag">day · month · total</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-6"> Done</label>
+  </div>
+  <p class="goal">A limit has a <b>scope</b> (<code>key</code>, <code>caller</code>, <code>team</code> or <code>tenant</code>), a <b>match</b> (a name, or <code>*</code> to give each value its own budget) and a <b>window</b> (<code>day</code> and <code>month</code> in UTC, or <code>total</code>). A request counts against every limit it matches, and the first one that is full refuses it.</p>
+  <ol class="steps">
+    <li><div>
+      <p>A tenant wildcard: every tenant gets its own $0.05 a month. Alice is tenant <code>acme</code>, you are <code>devx</code>. Alice spends hers; you are not affected.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics budget set --scope tenant --match '*' --window month --usd 0.05 &gt; /dev/null
+for i in 1 2 3; do KEY=$ALICE ccf $LABDIR/hi.json | tail -1; done
+KEY=$ALICE ccf $LABDIR/hi.json | tail -2
+ccf $LABDIR/hi.json | tail -1
+uv run token-economics budget list | tail -3</pre></div>
+      <div class="expect"><div class="lbl">You should see (the key row can differ if you did extra calls)</div><pre>[HTTP 200]
+[HTTP 200]
+[HTTP 200]
+{"type": "error", "error": {"type": "billing_error", "message": "Budget exhausted for tenant:acme: $0.06 spent of $0.05 this month (UTC); this request could cost up to $0.00. Ask an admin to raise the budget."}}
+[HTTP 402]
+[HTTP 200]
+| key:24010f1eb161c01c | day | $0.1578 | $0.0000 | $1.00 | 16% |
+| tenant:acme | month | $0.0592 | $0.0000 | $0.05 | 118% |
+| tenant:devx | month | $0.0197 | $0.0000 | $0.05 | 39% |</pre></div>
+    </div></li>
+    <li><div>
+      <p>Limits stack. Raise the tenant limit to 50 cents, then add a <b>team</b> limit of three cents in total (no reset). Send three calls as yourself: the first two pass, the third is refused by the team limit even though the tenant budget has plenty left.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics budget set --scope tenant --match '*' --window month --usd 0.5 &gt; /dev/null
+uv run token-economics budget set --scope team --match platform --window total --usd 0.03 &gt; /dev/null
+for i in 1 2; do ccf $LABDIR/hi.json | tail -1; done
+ccf $LABDIR/hi.json | tail -2
+uv run token-economics budget list | tail -4</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>[HTTP 200]
+[HTTP 200]
+{"type": "error", "error": {"type": "billing_error", "message": "Budget exhausted for team:platform: $0.04 spent of $0.03 in total; this request could cost up to $0.00. Ask an admin to raise the budget."}}
+[HTTP 402]
+| key:24010f1eb161c01c | day | $0.1972 | $0.0000 | $1.00 | 20% |
+| team:platform | total | $0.0394 | $0.0000 | $0.03 | 131% |
+| tenant:acme | month | $0.0592 | $0.0000 | $0.50 | 12% |
+| tenant:devx | month | $0.0592 | $0.0000 | $0.50 | 12% |</pre></div>
+    </div></li>
+    <li><div>
+      <div class="tbl"><table><thead><tr><th>Window</th><th>Resets</th><th>Row in the store</th></tr></thead><tbody><tr><td><code>day</code></td><td>00:00 UTC</td><td>one row per scope per date</td></tr><tr><td><code>month</code></td><td>the 1st, 00:00 UTC</td><td>one row per scope per month</td></tr><tr><td><code>total</code></td><td>never</td><td>one row per scope</td></tr></tbody></table></div>
+      <p>Spend is kept per scope, window and period, so a new day or month starts a new row at zero; <code>budget list</code> shows the current period only, and <code>/api/budgets</code> adds <code>period_start</code> (Lab 10). Waiting for midnight is not a lab, so this is covered by a unit test (<code>test_a_new_day_starts_a_new_budget</code>).</p>
+    </div></li>
+    <li><div>
+      <p>Now a request with <b>no key</b>. Replace the team limit with a caller wildcard of three cents a day, then send three requests with an empty key header. They are allowed, and no <code>caller:</code> budget is ever created for them.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics budget remove --scope team --match platform --window total &gt; /dev/null
+uv run token-economics budget set --scope caller --match '*' --window day --usd 0.03 &gt; /dev/null
+for i in 1 2 3; do KEY= ccf $LABDIR/hi.json | tail -1; done
+sqlite3 -header -column "$TOKEN_ECONOMICS_STATE_DIR/ledger.sqlite" "select distinct tenant, team, caller from ledger"
+uv run token-economics budget list | tail -5</pre></div>
+      <div class="expect"><div class="lbl">You should see (abridged; the order of the distinct rows can differ)</div><pre>[HTTP 200]
+[HTTP 200]
+[HTTP 200]
+tenant   team      caller
+-------  --------  ------
+devx     platform  dhruv
+acme     core      alice
+unknown
+| caller:alice | day | $0.0197 | $0.0000 | $0.03 | 66% |
+| key:24010f1eb161c01c | day | $0.1972 | $0.0000 | $1.00 | 20% |
+| tenant:acme | month | $0.0592 | $0.0000 | $0.50 | 12% |
+| tenant:devx | month | $0.0592 | $0.0000 | $0.50 | 12% |
+| tenant:unknown | month | $0.0592 | $0.0000 | $0.50 | 12% |</pre></div>
+    </div></li>
+    <li><div>
+      <p>Compare with a named caller. You have no <code>caller:dhruv</code> budget yet. Your first two calls open it and the third is refused.</p>
+      <div class="code"><div class="term">T3</div><pre>for i in 1 2 3; do ccf $LABDIR/hi.json | tail -1; done
+uv run token-economics budget list | grep caller:dhruv</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>[HTTP 200]
+[HTTP 200]
+[HTTP 402]
+| caller:dhruv | day | $0.0394 | $0.0000 | $0.03 | 131% |</pre></div>
+    </div></li>
+  </ol>
+  <div class="note why"><span class="k">Why it matters</span><p><code>*</code> is how one line of policy becomes "every developer gets $X a day". Stacked limits let a team cap sit above personal caps. Windows decide how long an overspend lasts: a day budget forgives tomorrow, a total budget never does.</p></div>
+  <div class="note careful"><span class="k">Finding: no key does not mean no budget</span><p>docs/P1-STATUS.md says a request with no key matches no wildcard budget. That holds for <code>key</code>, <code>caller</code> and <code>team</code> wildcards (empty values never match), but a keyless request is attributed to tenant <code>unknown</code>, and a <code>tenant: *</code> wildcard <b>does</b> match that name: step 4 created <code>tenant:unknown</code> and charged it. The unit test only covers the <code>key</code> scope. A developer can still escape personal budgets by dropping the header; there is no "require a key" switch yet.</p></div>
+  <div class="note try"><span class="k">Explore</span><p><code>Budgets.slots()</code> in <code>features/budgets/src/token_economics_feat_budgets/feature.py</code> is the whole matching rule. Tests: <code>test_every_matching_limit_counts_and_windows_stack</code>, <code>test_a_request_without_a_key_matches_no_wildcard_budget</code>.</p></div>
+</section>
+
+<!-- ============================================================ LAB 7 -->
+<section class="lab" id="lab-7">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 07 · feature #14</span><h2>Unpriced models and advisory budgets</h2>
+      <div class="tags"><span class="tag warn">402 unpriced_model</span><span class="tag">would_block</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-7"> Done</label>
+  </div>
+  <p class="goal">Two more rules. A budget cannot cap what it cannot price, so a model with no price row is <b>refused</b> by default. And in advisory mode a budget blocks nothing but still counts spend, so you can size a limit on real traffic before enforcing it.</p>
+  <ol class="steps">
+    <li><div>
+      <p>Send a model the price book has never heard of, then a request in the OpenAI Responses shape (what the Codex CLI sends). All OpenAI models are unpriced today. Note the error shape follows the provider.</p>
+      <div class="code"><div class="term">T3</div><pre>cc -i -d '{"model":"claude-nonexistent-1","max_tokens":256,"lab_scenario":"json","messages":[{"role":"user","content":"hi"}]}' | tail -4
+curl -s -i $GW/v1/responses -H "x-token-economics-key: $KEY" -H "user-agent: codex_cli_rs/0.50.0" -H 'content-type: application/json' -d '{"model":"gpt-5","input":"hi"}'</pre></div>
+      <div class="expect"><div class="lbl">You should see (abridged)</div><pre>content-type: application/json
+
+{"type": "error", "error": {"type": "billing_error", "message": "Budget: no price is known for model 'claude-nonexistent-1', so its cost cannot be capped. Ask an admin to add a price row."}}
+[HTTP 402]
+HTTP/1.1 402 Payment Required
+x-token-economics-blocked: unpriced_model
+x-should-retry: false
+content-length: 184
+content-type: application/json
+
+{"error": {"message": "Budget: no price is known for model 'gpt-5', so its cost cannot be capped. Ask an admin to add a price row.", "type": "billing_error", "code": "unpriced_model"}}</pre></div>
+    </div></li>
+    <li><div>
+      <p>Change the policy with <code>"unpriced": "allow"</code>. The request now passes, and its ledger row has no cost and no price row. Put it back to <code>block</code> afterwards.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics policy set budgets unpriced '"allow"' &gt; /dev/null
+cc -d '{"model":"claude-nonexistent-1","max_tokens":256,"lab_scenario":"json","messages":[{"role":"user","content":"hi"}]}' | tail -1
+ledger "model,cost_estimate_usd,price_row_id" | tail -2
+uv run token-economics policy set budgets unpriced '"block"' &gt; /dev/null</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>[HTTP 200]
+claude-sonnet-5-5           0.019724           anthropic:claude-sonnet-5-5:standard:0:2026-01-01:seed1
+claude-nonexistent-1</pre></div>
+    </div></li>
+    <li><div>
+      <p>Advisory. Your <code>caller:dhruv</code> budget is already over its three cents. Switch budgets to advisory and send one more call. It passes, a <code>would_block</code> decision is logged, and the spend still grows.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics budget list | grep caller:dhruv
+uv run token-economics policy mode budgets advisory &gt; /dev/null
+ccf $LABDIR/hi.json | tail -1
+decisions 1
+uv run token-economics budget list | grep caller:dhruv
+uv run token-economics policy mode budgets enforced &gt; /dev/null</pre></div>
+      <div class="expect"><div class="lbl">You should see (the last two rows depend on how many extra calls you made)</div><pre>| caller:dhruv | day | $0.0394 | $0.0000 | $0.03 | 131% |
+[HTTP 200]
+22:47:17 budgets    advisory  would_block  budget_exhausted   402 dhruv
+| caller:dhruv | day | $0.0592 | $0.0000 | $0.03 | 197% |</pre></div>
+    </div></li>
+  </ol>
+  <div class="note why"><span class="k">Why it matters</span><p>Refusing unpriced models is the safe default: otherwise one new model id (or any OpenAI model) would run with no cap at all. Advisory budgets are how you roll a limit out: watch <code>would_block</code> and <code>budget list</code> for a week, then enforce. Stateful features keep updating their state in advisory mode for exactly this reason.</p></div>
+  <div class="note careful"><span class="k">Careful</span><p><code>unpriced: allow</code> lets the spend through <b>uncounted</b>: the row has no cost, so the budget never sees it. The unpriced check only runs when a budget limit matches the request.</p></div>
+  <div class="note try"><span class="k">Explore</span><p>Tests: <code>test_an_unpriced_model_is_refused_unless_configured_to_pass</code> and the integration test <code>test_advisory_budget_blocks_nothing_and_records_what_it_would_have_done</code>.</p></div>
+</section>
+
+<!-- ============================================================ LAB 8 -->
+<section class="lab" id="lab-8">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 08 · features #13, #14</span><h2>Broken config: fail closed, fail open</h2>
+      <div class="tags"><span class="tag warn">503 policy_unavailable</span><span class="tag">ADR 0002</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-8"> Done</label>
+  </div>
+  <p class="goal">What happens when the policy itself is wrong? An <b>enforced</b> feature that cannot start refuses requests with 503 <code>policy_unavailable</code>, so a broken budget never lets traffic through unmetered. In <b>advisory</b> mode the same breakage fails open. Either way the problem is listed in <code>/_te/health</code>.</p>
+  <ol class="steps">
+    <li><div>
+      <p>Save a good copy of the policy, then break the budgets section with a limit whose scope does not exist.</p>
+      <div class="code"><div class="term">T3</div><pre>cp $TOKEN_ECONOMICS_STATE_DIR/policy.json $LABDIR/policy.good.json
+uv run token-economics policy set budgets limits '[{"scope": "planet", "window": "day", "usd": "1"}]' | tail -4
+loaded</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>| feature | mode | settings |
+|---|---|---|
+| budgets | enforced | {"limits": [{"scope": "planet", "window": "day", "usd": "1"}], "unpriced": "block"} |
+
+loaded  : {'budgets': 'enforced'}
+problems: ["budgets: BudgetConfigError: bad budget limit {'scope': 'planet', 'window': 'day', 'usd': '1'}"]</pre></div>
+    </div></li>
+    <li><div>
+      <p>Send a request. It is refused with 503, in the provider's error shape, and the decision log records both the config error and the refusal.</p>
+      <div class="code"><div class="term">T3</div><pre>ccf $LABDIR/hi.json -i
+decisions 2</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>HTTP/1.1 503 Service Unavailable
+x-token-economics-blocked: policy_unavailable
+x-should-retry: false
+content-length: 182
+content-type: application/json
+
+{"type": "error", "error": {"type": "api_error", "message": "Token Economics: the budgets check is unavailable, so this request was refused. Try again shortly or contact an admin."}}
+[HTTP 503]
+22:47:30 -          -         config_error -                    budgets: BudgetConfigError: bad budget limit {'scope': 'planet', 'window': 'day', 'usd': '1'}
+22:47:30 budgets    enforced  blocked      feature_error      503 dhruv RuntimeError</pre></div>
+    </div></li>
+    <li><div>
+      <p>Switch the same broken section to advisory. The request goes through and the decision is <code>failed_open</code>.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics policy mode budgets advisory &gt; /dev/null
+loaded
+ccf $LABDIR/hi.json | tail -1
+decisions 1</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>loaded  : {'budgets': 'advisory'}
+problems: ["budgets: BudgetConfigError: bad budget limit {'scope': 'planet', 'window': 'day', 'usd': '1'}"]
+[HTTP 200]
+22:47:30 budgets    advisory  failed_open  feature_error      0 dhruv RuntimeError</pre></div>
+    </div></li>
+    <li><div>
+      <p>Restore the good copy. Hot reload clears the problem; your over-budget caller is refused again (the <code>caller:dhruv</code> budget from Lab 06 is full).</p>
+      <div class="code"><div class="term">T3</div><pre>cp $LABDIR/policy.good.json $TOKEN_ECONOMICS_STATE_DIR/policy.json
+loaded
+ccf $LABDIR/hi.json | tail -1</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>loaded  : {'budgets': 'enforced'}
+problems: none
+[HTTP 402]</pre></div>
+    </div></li>
+    <li><div>
+      <p>Now a typo. Switch budgets off for a moment, then enable a feature called <code>turncap</code> (the real name is <code>turn_cap</code>). It cannot be found, so it becomes a broken feature, and in enforced mode <b>every request is refused</b>, not only budgeted ones.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics policy mode budgets off &gt; /dev/null
+uv run token-economics policy mode turncap enforced &gt; /dev/null
+loaded | cut -c1-150
+ccf $LABDIR/hi.json -i | grep -v content-length
+decisions 1 | cut -c1-120</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>loaded  : {'turncap': 'enforced'}
+problems: ["turncap: LookupError: nothing registered as 'turncap' in token_economics.features; found ['anomaly', 'budgets', 'cache_hit_monitor', 'cach
+HTTP/1.1 503 Service Unavailable
+x-token-economics-blocked: policy_unavailable
+x-should-retry: false
+content-type: application/json
+
+{"type": "error", "error": {"type": "api_error", "message": "Token Economics: the turncap check is unavailable, so this request was refused. Try again shortly or contact an admin."}}
+[HTTP 503]
+22:47:39 turncap    enforced  blocked      feature_error      503 dhruv RuntimeError</pre></div>
+    </div></li>
+    <li><div>
+      <p>Restore the good policy again. Then write a policy file that is not valid JSON. The gateway cannot read it, treats it as empty, and <b>everything switches off, including the budget</b>: the over-budget call that was refused a moment ago now goes through.</p>
+      <div class="code"><div class="term">T3</div><pre>cp $LABDIR/policy.good.json $TOKEN_ECONOMICS_STATE_DIR/policy.json
+ccf $LABDIR/hi.json | tail -1
+echo '{"features": ' &gt; $TOKEN_ECONOMICS_STATE_DIR/policy.json
+loaded
+ccf $LABDIR/hi.json | tail -1
+cp $LABDIR/policy.good.json $TOKEN_ECONOMICS_STATE_DIR/policy.json
+loaded</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>[HTTP 402]
+loaded  : nothing (every feature off)
+problems: none
+[HTTP 200]
+loaded  : {'budgets': 'enforced'}
+problems: none</pre></div>
+    </div></li>
+  </ol>
+  <div class="note why"><span class="k">Why it matters</span><p>ADR 0002: observation fails open (a ledger error never breaks a response) and budgets fail closed (an unchecked budget is no budget). Advisory never fails closed, so you can try a limit without risking an outage.</p></div>
+  <div class="note careful"><span class="k">Finding: two gaps in the "budgets only" story</span><p>ADR 0002 and docs/FEATURES.md say budgets is the only fail-closed feature. In the code, any feature that fails to start is replaced by a stand-in that is always fail-closed, so a typo in a feature name (step 5) or a broken package, when enforced, refuses all traffic. And an unreadable <code>policy.json</code> is read as an empty policy (step 6), so the one failure that is <b>not</b> closed is the policy file itself: corrupt JSON turns enforced budgets off without any problem being reported. Write the file atomically (the CLI does, via a temp file and rename) and keep a good copy.</p></div>
+  <div class="note try"><span class="k">Explore</span><p><code>PolicyService.before()</code> and <code>_Broken</code> in <code>services/policy/src/token_economics_svc_policy/engine.py</code>; <code>read_policy()</code> swallows the parse error. Tests: <code>test_an_enforced_feature_that_cannot_start_refuses_instead_of_passing_silently</code>, <code>test_a_failing_feature_fails_open_unless_it_is_an_enforced_fail_closed_one</code>, and the integration test <code>test_budgets_fail_closed_and_observation_fails_open</code>.</p></div>
+</section>
+
+<!-- ============================================================ LAB 9 -->
+<section class="lab" id="lab-9">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 09 · feature #17</span><h2>Backend health and rate limits</h2>
+      <div class="tags"><span class="tag">in memory</span><span class="tag">5 minute window</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-9"> Done</label>
+  </div>
+  <p class="goal">The gateway keeps a five-minute window of every provider response and shows a state per provider in <code>/_te/health</code>: <code>healthy</code>, <code>rate_limited</code> (a 429 or 529 whose <code>retry-after</code> is still running) or <code>degraded</code> (an error rate of 20 percent or more over at least five requests, or three failures in a row). You will drive it with the fake's <code>rate_limited</code> and <code>error</code> scenarios.</p>
+  <ol class="steps">
+    <li><div>
+      <p>Switch budgets off for this lab so your over-budget key does not get in the way, then look at the provider's health. The counts include everything that reached the provider so far (blocked requests never did).</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics policy mode budgets off &gt; /dev/null
+backends</pre></div>
+      <div class="expect"><div class="lbl">You should see (the counts will differ)</div><pre>anthropic {'state': 'healthy', 'requests': 35, 'ok_2xx': 35, 'rate_limited_429': 0, 'errors_5xx': 0, 'error_rate': 0.0, 'consecutive_failures': 0, 'retry_until': None}</pre></div>
+    </div></li>
+    <li><div>
+      <p>Ask the fake for a rate limit. It answers 429 with <code>retry-after: 30</code>. The gateway passes it through unchanged, writes no ledger row, and marks the provider <code>rate_limited</code> until the retry time.</p>
+      <div class="code"><div class="term">T3</div><pre>cc -i -d '{"model":"claude-sonnet-5-5","max_tokens":256,"lab_scenario":"rate_limited","messages":[{"role":"user","content":"hi"}]}' | grep -v "^content-length"
+backends</pre></div>
+      <div class="expect"><div class="lbl">You should see (abridged)</div><pre>HTTP/1.1 429 Too Many Requests
+date: Tue, 24 Nov 2026 22:47:48 GMT
+server: uvicorn
+retry-after: 30
+content-type: application/json
+
+{"type":"error","error":{"type":"rate_limit_error","message":"slow down"}}
+[HTTP 429]
+anthropic {'state': 'rate_limited', 'requests': 36, 'ok_2xx': 35, 'rate_limited_429': 1, 'errors_5xx': 0, 'error_rate': 0.0277..., 'consecutive_failures': 1, 'retry_until': '2026-11-24T22:48:18+00:00'}</pre></div>
+    </div></li>
+    <li><div>
+      <p>Wait out the 30 seconds. The state returns to <code>healthy</code>: one 429 in 36 requests is far below the 20 percent line.</p>
+      <div class="code"><div class="term">T3</div><pre>sleep 31; backends</pre></div>
+      <div class="expect"><div class="lbl">You should see (abridged)</div><pre>anthropic {'state': 'healthy', 'requests': 36, ..., 'consecutive_failures': 1, 'retry_until': None}</pre></div>
+    </div></li>
+    <li><div>
+      <p>Now three server errors in a row (<code>error</code> scenario, HTTP 500). The third makes three consecutive failures, and the provider is <code>degraded</code>, even though the overall error rate is still small.</p>
+      <div class="code"><div class="term">T3</div><pre>for i in 1 2 3; do cc -d '{"model":"claude-sonnet-5-5","max_tokens":256,"lab_scenario":"error","messages":[{"role":"user","content":"hi"}]}' | tail -1; backends; done</pre></div>
+      <div class="expect"><div class="lbl">You should see (abridged; the first 429 still counts as failure number one)</div><pre>[HTTP 500]
+anthropic {'state': 'healthy', 'requests': 37, ..., 'errors_5xx': 1, 'error_rate': 0.054..., 'consecutive_failures': 2, ...}
+[HTTP 500]
+anthropic {'state': 'degraded', 'requests': 38, ..., 'errors_5xx': 2, 'error_rate': 0.078..., 'consecutive_failures': 3, ...}
+[HTTP 500]
+anthropic {'state': 'degraded', 'requests': 39, ..., 'errors_5xx': 3, 'error_rate': 0.102..., 'consecutive_failures': 4, ...}</pre></div>
+    </div></li>
+    <li><div>
+      <p>One success resets the streak. Check the ledger: failures wrote no rows (the row count rose by one, for this success), and the counters list the failed responses as <code>no_usage</code>.</p>
+      <div class="code"><div class="term">T3</div><pre>ccf $LABDIR/hi.json | tail -1
+backends
+stats</pre></div>
+      <div class="expect"><div class="lbl">You should see (the counts will differ)</div><pre>[HTTP 200]
+anthropic {'state': 'healthy', 'requests': 40, 'ok_2xx': 36, 'rate_limited_429': 1, 'errors_5xx': 3, 'error_rate': 0.1, 'consecutive_failures': 0, 'retry_until': None}
+{"requests":61,"rows":36,"blocked":21,"unpriced":2,"no_usage":4}</pre></div>
+    </div></li>
+  </ol>
+  <div class="note why"><span class="k">Why it matters</span><p>A rate-limited or failing provider looks like a broken tool to the developer. The health state is the signal an operator, a future fallback route, or the dashboard needs to tell "the provider is slow" from "the gateway is blocking me". Failures are never billed and never counted twice.</p></div>
+  <div class="note careful"><span class="k">Careful</span><p>In P1 health is <b>information only</b>: nothing is rerouted when a provider is <code>degraded</code> (no fallback route yet), and it is in memory, so a gateway restart forgets it. The rate-limit header names (<code>anthropic-ratelimit-*</code>) come from documentation and are not verified against real traffic; the fake sends none, so <code>limits</code> stays empty here.</p></div>
+  <div class="note try"><span class="k">Explore</span><p><code>services/health/src/token_economics_svc_health/tracker.py</code>. Tests: <code>test_retry_after_seconds_makes_provider_rate_limited_until_it_passes</code>, <code>test_three_consecutive_failures_degrade_and_a_success_resets</code>, <code>test_degraded_when_error_rate_high_with_enough_requests</code>, and the integration test <code>test_backend_rate_limit_shows_in_gateway_health</code>.</p></div>
+</section>
+
+<!-- ============================================================ LAB 10 -->
+<section class="lab" id="lab-10">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 10 · features #13, #14, #11</span><h2>The dashboard and the read-only API</h2>
+      <div class="tags"><span class="tag">localhost only</span><span class="tag">read-only</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-10"> Done</label>
+  </div>
+  <p class="goal"><code>token-economics-admin</code> serves one local page and a JSON API over the same state folder. P1 adds the budget bars, the decision log and the alert log to its Gateway tab. Nothing here can change a policy: changes go through the CLI.</p>
+  <ol class="steps">
+    <li><div>
+      <p>Turn budgets back on, and tune two limits so three bars have three different colours: your key at about 80 percent of $0.32, and the caller wildcard at $0.0215 (Alice at 92 percent, you far over).</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics policy mode budgets enforced &gt; /dev/null
+uv run token-economics budget set --scope key --match $KEYID --window day --usd 0.32 &gt; /dev/null
+uv run token-economics budget set --scope caller --match '*' --window day --usd 0.0215 &gt; /dev/null
+loaded</pre></div>
+    </div></li>
+    <li><div>
+      <p>Start the dashboard in T4 (stop the slow request there first if it is still running).</p>
+      <div class="code"><div class="term">T4</div><pre>uv run token-economics-admin --port 8802</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>dashboard: http://127.0.0.1:8802/  (state directory /Users/you/te-lab-p1/state)</pre></div>
+    </div></li>
+    <li><div>
+      <p>Read the budgets through the API. <code>used_share</code> is spent plus held, over the limit.</p>
+      <div class="code"><div class="term">T3</div><pre>curl -s $ADMIN/api/budgets | python3 -c "
+import json, sys
+for b in json.load(sys.stdin):
+    print(b['scope'].ljust(24), b['window'].ljust(6), 'spent', b['spent_usd'], 'held', b['reserved_usd'], 'limit', b['limit_usd'], 'share', b['used_share'][:6])"</pre></div>
+      <div class="expect"><div class="lbl">You should see (the numbers depend on your earlier calls)</div><pre>caller:alice             day    spent 0.019724 held 0 limit 0.0215 share 0.9173
+caller:dhruv             day    spent 0.059172 held 0 limit 0.0215 share 2.7521
+key:24010f1eb161c01c     day    spent 0.256412 held 0 limit 0.32 share 0.8012
+tenant:acme              month  spent 0.059172 held 0 limit 0.5 share 0.1183
+tenant:devx              month  spent 0.118344 held 0 limit 0.5 share 0.2366
+tenant:unknown           month  spent 0.059172 held 0 limit 0.5 share 0.1183</pre></div>
+    </div></li>
+    <li><div>
+      <p>One raw record, to see the fields (the dashboard also shows <code>period_start</code>).</p>
+      <div class="code"><div class="term">T3</div><pre>curl -s $ADMIN/api/budgets | python3 -m json.tool | head -9</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>[
+    {
+        "scope": "caller:alice",
+        "window": "day",
+        "limit_usd": "0.0215",
+        "spent_usd": "0.019724",
+        "reserved_usd": "0",
+        "period_start": "2026-11-24T00:00:00Z",
+        "used_share": "0.9173953488372093023255813953"</pre></div>
+    </div></li>
+    <li><div>
+      <p>The decision and alert logs are served as the last N lines of <code>decisions.jsonl</code> and <code>alerts.jsonl</code>. Try a write route: there are no admin tokens, so it is refused.</p>
+      <div class="code"><div class="term">T3</div><pre>curl -s "$ADMIN/api/decisions?limit=1" | python3 -m json.tool
+curl -s "$ADMIN/api/alerts?limit=1" | python3 -m json.tool
+curl -s -X POST $ADMIN/api/kills -d '{}'; echo</pre></div>
+      <div class="expect"><div class="lbl">You should see (abridged)</div><pre>[
+    {
+        "ts": "2026-11-24T22:47:39.294929+00:00",
+        "feature": "budgets",
+        "mode": "enforced",
+        "code": "budget_exhausted",
+        "action": "blocked",
+        "status": 402,
+        "tenant": "devx",
+        ...
+    }
+]
+[
+    {
+        "ts": "2026-11-24T22:47:10.298861+00:00",
+        "scope": "caller:dhruv",
+        "window": "day",
+        "period": "2026-11-24",
+        "threshold": "blocked",
+        ...
+    }
+]
+{"error":"write routes need admin tokens; none exist yet"}</pre></div>
+    </div></li>
+    <li><div>
+      <p>Open the Gateway tab. Each budget is a bar: amber from 75 percent, orange from 90, red from 100, with <code>spent</code> and <code>reserved</code> underneath. Decisions and alerts are listed newest first, and the page refreshes every ten seconds. With the numbers above you should find Alice's bar orange, your key amber, your caller bar full and red, the tenants plain.</p>
+      <div class="code"><div class="term">T3</div><pre>open http://127.0.0.1:8802/#gateway</pre></div>
+      <div class="expect"><div class="lbl">Expected text (reconstructed from the page source, not captured from a browser)</div><pre>Budgets
+  caller:alice (day): $0.02 of $0.02, 92%
+  caller:dhruv (day): $0.06 of $0.02, 275%
+  key:24010f1eb161c01c (day): $0.26 of $0.32, 80%
+  ...
+Policy decisions: [blocked] time budgets / budget_exhausted / enforced   devx / dhruv / claude-sonnet-5-5
+Budget alerts: [NaN%] time caller:dhruv (day): 131.5% of $0.03</pre></div>
+    </div></li>
+  </ol>
+  <div class="note why"><span class="k">Why it matters</span><p>Enforcement you cannot see is hard to trust. The same files the gateway writes (<code>budgets.sqlite</code>, <code>decisions.jsonl</code>, <code>alerts.jsonl</code>) are the only inputs here, so what the dashboard shows is what the gateway decided. Alerts are only written to a file and shown on the page: nothing sends them anywhere yet.</p></div>
+  <div class="note careful"><span class="k">Careful</span><p>The alert for a refusal has threshold <code>blocked</code>, which the page formats with <code>Math.round(Number("blocked") * 100)</code>: it shows <b>NaN%</b> instead of a label (a small dashboard bug; I ran that expression in Node to confirm). The bar colours and the text of step 6 come from reading <code>renderBudgets()</code> in the page source. I could not open a browser in the environment where this lab was captured, so check the Gateway tab yourself and report anything that looks different. The API output in steps 3 to 5 was captured.</p></div>
+  <div class="note try"><span class="k">Explore</span><p><code>apps/admin-api/src/token_economics_app_admin_api/app.py</code> (routes <code>/api/budgets</code>, <code>/api/decisions</code>, <code>/api/alerts</code>) and <code>static/index.html</code> (<code>refreshGateway</code>).</p></div>
+</section>
+
+<!-- ============================================================ LAB 11 -->
+<section class="lab" id="lab-11">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 11</span><h2>Run the tests, then clean up</h2>
+      <div class="tags"><span class="tag">pytest</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-11"> Done</label>
+  </div>
+  <p class="goal">Everything you did by hand is also an automated test. Read one or two next to the lab that covers the same behaviour.</p>
+  <ol class="steps">
+    <li><div>
+      <div class="code"><div class="term">T3</div><pre>uv run pytest -q tests/integration/test_enforce.py                                   <span class="c"># 12 passed</span>
+uv run pytest -q services/policy features/budgets features/turn-cap features/loop-guard services/health   <span class="c"># 60 passed</span>
+uv run pytest -q apps/gateway/tests apps/cli apps/admin-api                  <span class="c"># 65 passed</span></pre></div>
+      <div class="tbl"><table><thead><tr><th>Test</th><th>Lab</th></tr></thead><tbody><tr><td><code>test_policy_file_changes_apply_without_a_restart</code></td><td>01</td></tr><tr><td><code>test_every_feature_is_off_without_a_policy_file</code></td><td>01</td></tr><tr><td><code>test_an_advisory_feature_records_and_lets_the_request_through</code></td><td>02</td></tr><tr><td><code>test_turn_cap_refuses_a_conversation_past_its_cap</code></td><td>02</td></tr><tr><td><code>test_blocks_at_the_cap_and_allows_one_below</code>, <code>test_model_ids_match_exactly</code></td><td>02</td></tr><tr><td><code>test_loop_guard_stops_at_the_first_repeated_failure</code></td><td>03</td></tr><tr><td><code>test_configured_threshold_is_respected_at_the_boundary</code></td><td>03</td></tr><tr><td><code>test_features_run_in_the_configured_order</code></td><td>03</td></tr><tr><td><code>test_request_over_budget_is_refused_at_the_gateway_and_never_reaches_the_provider</code></td><td>04</td></tr><tr><td><code>test_alerts_fire_once_each_at_75_90_and_100_percent</code></td><td>04</td></tr><tr><td><code>test_spend_is_trued_up_to_the_real_cost_after_the_response</code></td><td>05</td></tr><tr><td><code>test_parallel_requests_never_reserve_past_the_limit</code></td><td>05</td></tr><tr><td><code>test_every_matching_limit_counts_and_windows_stack</code>, <code>test_a_new_day_starts_a_new_budget</code></td><td>06</td></tr><tr><td><code>test_a_request_without_a_key_matches_no_wildcard_budget</code></td><td>06</td></tr><tr><td><code>test_an_unpriced_model_is_refused_unless_configured_to_pass</code></td><td>07</td></tr><tr><td><code>test_advisory_budget_blocks_nothing_and_records_what_it_would_have_done</code></td><td>07</td></tr><tr><td><code>test_budgets_fail_closed_and_observation_fails_open</code></td><td>08</td></tr><tr><td><code>test_an_enforced_feature_that_cannot_start_refuses_instead_of_passing_silently</code></td><td>08</td></tr><tr><td><code>test_backend_rate_limit_shows_in_gateway_health</code></td><td>09</td></tr><tr><td><code>test_three_consecutive_failures_degrade_and_a_success_resets</code></td><td>09</td></tr></tbody></table></div>
+    </div></li>
+    <li><div>
+      <p>Clean up: Ctrl-C in T1, T2 and T4, then remove the lab folder. Your real <code>~/.token-economics</code> was never used.</p>
+      <div class="code"><div class="term">T3</div><pre>lsof -iTCP:8800 -iTCP:8801 -iTCP:8802 -sTCP:LISTEN   <span class="c"># should print nothing</span>
+rm -rf ~/te-lab-p1</pre></div>
+    </div></li>
+  </ol>
+  <div class="note why"><span class="k">What P1 still needs</span><ul><li>The exit gate is not met (docs/P1-STATUS.md):</li><li>Overshoot measured on real traffic, not fixtures.</li><li>A restart of the gateway in the middle of a stream.</li><li>A "require a key" switch, a fallback route for a failing provider, the invoice comparison and the weekly canary.</li><li>The reconciler and the headless runner.</li></ul></div>
+</section>
+
+  </main>
+</div>
+
+<footer>
+  <div class="wrap">Files: <code>docs/labs/p1/index.html</code> (this page), <code>lab.sh</code>, <code>make_body.py</code>, <code>slow_provider.py</code>; the shared fake is <code>docs/labs/p0/fake_provider.py</code>, reused unchanged. Do the labs in order: later labs build on the state of earlier ones. Expected outputs were captured on 2026-11-25 from branch <code>feat/p3-working-core</code>; ids, keys and timestamps will differ. Your progress ticks are saved in this browser only.</div>
+</footer>
+
+<script>
+(function () {
+  var STORE = "te-p1-lab-done";
+  var done = {};
+  try { done = JSON.parse(localStorage.getItem(STORE) || "{}") || {}; } catch (e) { done = {}; }
+  var boxes = document.querySelectorAll('input[id^="done-"]');
+  var total = boxes.length;
+
+  function render() {
+    var n = 0;
+    boxes.forEach(function (box) {
+      var lab = box.id.replace("done-", "");
+      var item = document.querySelector('#toc li[data-lab="' + lab + '"]');
+      if (box.checked) n++;
+      if (item) item.classList.toggle("done", box.checked);
+    });
+    document.getElementById("progress-text").textContent = n + " of " + total + " labs done";
+    document.getElementById("progress-bar").style.width = (total ? (100 * n / total) : 0) + "%";
+  }
+
+  boxes.forEach(function (box) {
+    box.checked = !!done[box.id];
+    box.addEventListener("change", function () {
+      done[box.id] = box.checked;
+      try { localStorage.setItem(STORE, JSON.stringify(done)); } catch (e) { /* progress just isn't remembered */ }
+      render();
+    });
+  });
+  render();
+
+  document.querySelectorAll(".code").forEach(function (block) {
+    var pre = block.querySelector("pre");
+    var btn = document.createElement("button");
+    btn.className = "copy"; btn.type = "button"; btn.textContent = "Copy";
+    btn.addEventListener("click", function () {
+      var text = pre.innerText;
+      function ok() { btn.textContent = "Copied"; setTimeout(function () { btn.textContent = "Copy"; }, 1200); }
+      function fallback() {
+        var r = document.createRange(); r.selectNodeContents(pre);
+        var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+        btn.textContent = "Selected";
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(ok, fallback);
+      } else { fallback(); }
+    });
+    block.appendChild(btn);
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1715 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>P2 Optimise Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&display=swap">
+<style>
+/* Layout: a bench manual. Sticky lab index on the left, one column of numbered labs on the right; stacks on phones. */
+:root {
+  --bg: #f4f6f9;
+  --panel: #ffffff;
+  --ink: #16202c;
+  --muted: #5b6878;
+  --line: #d9e0e8;
+  --accent: #2448c9;
+  --accent-soft: #e6ecfc;
+  --money: #9a6200;
+  --money-soft: #fbf1dc;
+  --ok: #1f7a4d;
+  --ok-soft: #e3f4ea;
+  --warn: #a43a1f;
+  --warn-soft: #fbe9e3;
+  --code-bg: #0f1722;
+  --code-fg: #dde6f1;
+  --code-dim: #8796a8;
+  --code-hl: #ffd27a;
+  --display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d121a; --panel: #141b26; --ink: #e2e8f0; --muted: #94a2b5; --line: #263245;
+    --accent: #8aa6ff; --accent-soft: #1b2645; --money: #f0bd5e; --money-soft: #2e2512;
+    --ok: #6fcf9a; --ok-soft: #13291e; --warn: #f08f73; --warn-soft: #34190f;
+    --code-bg: #070b11; --code-fg: #dde6f1; --code-dim: #7b8a9e; --code-hl: #ffd27a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0d121a; --panel: #141b26; --ink: #e2e8f0; --muted: #94a2b5; --line: #263245;
+  --accent: #8aa6ff; --accent-soft: #1b2645; --money: #f0bd5e; --money-soft: #2e2512;
+  --ok: #6fcf9a; --ok-soft: #13291e; --warn: #f08f73; --warn-soft: #34190f;
+  --code-bg: #070b11; --code-fg: #dde6f1; --code-dim: #7b8a9e; --code-hl: #ffd27a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.6 var(--body);
+  padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; line-height: 1.15; margin: 0; }
+code { font-family: var(--mono); font-size: 0.88em; background: var(--accent-soft); padding: 0.05em 0.35em; border-radius: 4px; overflow-wrap: anywhere; }
+
+.wrap {
+  max-width: 1180px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+/* Header */
+header.top { border-bottom: 1px solid var(--line); background: var(--panel); }
+header.top .wrap { padding-block: 2.2rem 1.8rem; display: grid; gap: 1rem; }
+.eyebrow { font: 600 0.74rem/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+header.top h1 { font-size: clamp(2rem, 4.5vw, 3rem); letter-spacing: -0.01em; }
+header.top p { margin: 0; max-width: 68ch; color: var(--muted); }
+.facts { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; font: 0.82rem/1.4 var(--mono); color: var(--muted); }
+.facts b { color: var(--ink); font-weight: 600; }
+
+/* Layout */
+.grid { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 2.5rem; padding-block: 2rem 4rem; }
+@media (max-width: 860px) { .grid { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; } }
+
+nav.index { position: sticky; top: 1rem; align-self: start; display: grid; gap: 0.75rem; }
+@media (max-width: 860px) { nav.index { position: static; } }
+nav.index .progress { font: 0.8rem/1.3 var(--mono); color: var(--muted); display: grid; gap: 0.4rem; }
+.bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.bar span { display: block; height: 100%; width: 0; background: var(--ok); transition: width 0.25s; }
+nav.index ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: 0.88rem; }
+nav.index li a {
+  display: grid; grid-template-columns: 2.1rem 1fr; gap: 0.4rem; align-items: baseline;
+  padding: 0.3rem 0.5rem; border-radius: 6px; color: var(--ink); text-decoration: none;
+}
+nav.index li a:hover { background: var(--accent-soft); }
+nav.index li a .n { font: 500 0.75rem var(--mono); color: var(--muted); }
+nav.index li.done a { color: var(--muted); }
+nav.index li.done a .n { color: var(--ok); }
+nav.index li.done a .n::before { content: "✓ "; }
+nav.index .group { font: 600 0.7rem/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding: 0.8rem 0.5rem 0.2rem; }
+
+main { display: grid; gap: 1.5rem; min-width: 0; }
+
+/* A lab */
+section.lab { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 1.5rem; display: grid; gap: 1rem; min-width: 0; scroll-margin-top: 1rem; }
+@media (max-width: 520px) { section.lab { padding: 1.1rem; } }
+.lab-head { display: flex; gap: 0.75rem 1rem; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+.lab-head .title { display: grid; gap: 0.35rem; min-width: 0; }
+.lab-head h2 { font-size: 1.55rem; }
+.lab-head .num { font: 600 0.78rem/1 var(--mono); color: var(--accent); letter-spacing: 0.04em; }
+.tags { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.tag { font: 500 0.72rem/1 var(--mono); padding: 0.3rem 0.5rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
+.tag.cost { background: var(--money-soft); color: var(--money); }
+.tag.warn { background: var(--warn-soft); color: var(--warn); }
+label.done-toggle { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.85rem; color: var(--muted); cursor: pointer; user-select: none; padding: 0.3rem 0.1rem; }
+label.done-toggle input { width: 1.05rem; height: 1.05rem; accent-color: var(--ok); }
+.goal { margin: 0; max-width: 72ch; }
+
+ol.steps { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 1.1rem; }
+ol.steps > li { counter-increment: step; display: grid; grid-template-columns: 1.9rem minmax(0, 1fr); gap: 0.25rem 0.6rem; }
+ol.steps > li::before {
+  content: counter(step); font: 600 0.78rem/1.9rem var(--mono); text-align: center;
+  width: 1.9rem; height: 1.9rem; border-radius: 50%; border: 1px solid var(--line); color: var(--muted);
+}
+ol.steps > li > div { display: grid; gap: 0.55rem; min-width: 0; padding-top: 0.15rem; }
+ol.steps p { margin: 0; max-width: 72ch; }
+
+/* Code */
+.code { position: relative; background: var(--code-bg); border-radius: 8px; min-width: 0; }
+.code .term { font: 600 0.68rem/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--code-dim); padding: 0.65rem 0.9rem 0; }
+.code pre { margin: 0; padding: 0.6rem 0.9rem 0.85rem; overflow-x: auto; font: 0.82rem/1.55 var(--mono); color: var(--code-fg); }
+.code pre .c { color: var(--code-dim); }
+.code pre .h { color: var(--code-hl); }
+.code button.copy {
+  position: absolute; top: 0.45rem; right: 0.45rem; font: 500 0.72rem var(--mono);
+  background: transparent; color: var(--code-dim); border: 1px solid #2c3a4d; border-radius: 5px; padding: 0.25rem 0.55rem; cursor: pointer;
+}
+.code button.copy:hover { color: var(--code-fg); border-color: var(--code-dim); }
+.expect { border: 1px dashed var(--line); border-radius: 8px; min-width: 0; }
+.expect .lbl { font: 600 0.68rem/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ok); padding: 0.65rem 0.9rem 0; }
+.expect pre { margin: 0; padding: 0.55rem 0.9rem 0.8rem; overflow-x: auto; font: 0.8rem/1.5 var(--mono); color: var(--ink); }
+
+/* Notes */
+.note { border-radius: 8px; padding: 0.8rem 1rem; font-size: 0.92rem; display: grid; gap: 0.35rem; }
+.note p { margin: 0; max-width: 72ch; }
+.note .k { font: 600 0.68rem/1 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
+.note.why { background: var(--accent-soft); }
+.note.why .k { color: var(--accent); }
+.note.try { background: var(--ok-soft); }
+.note.try .k { color: var(--ok); }
+.note.careful { background: var(--warn-soft); }
+.note.careful .k { color: var(--warn); }
+.note ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.2rem; }
+
+/* Tables */
+.tbl { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; }
+table { border-collapse: collapse; width: 100%; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+th { font: 600 0.72rem var(--mono); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); background: var(--bg); }
+td.num { text-align: right; font-family: var(--mono); }
+td.money { color: var(--money); font-weight: 600; }
+
+/* Cost math */
+.math { font: 0.86rem/1.7 var(--mono); background: var(--money-soft); border-radius: 8px; padding: 0.8rem 1rem; overflow-x: auto; }
+.math .total { color: var(--money); font-weight: 600; }
+
+/* Flow diagram */
+.flow { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; font: 0.78rem/1.3 var(--mono); }
+.flow span { padding: 0.35rem 0.55rem; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
+.flow i { color: var(--muted); font-style: normal; }
+.flow span.key { border-color: var(--accent); color: var(--accent); }
+
+footer { color: var(--muted); font-size: 0.82rem; padding-block: 0 3rem; }
+</style>
+</head>
+<body>
+
+
+<header class="top">
+  <div class="wrap">
+    <div class="eyebrow">Token Economics · Phase 2 · Optimise</div>
+    <h1>P2 Optimise Lab</h1>
+    <p>16 short hands-on labs that cover everything P2 does: a gateway that can now <em>change</em> a request before it is sent (cap output, mask old tool results, defer tool schemas, pick a cache lifetime, route to a cheaper model), plus the eval harness and shadow runs that decide whether a change is allowed to stay. Every lab uses a fake provider and costs nothing. Nothing here calls a real model.</p>
+    <div class="facts">
+      <span>gateway <b>:8810</b></span>
+      <span>fake provider <b>:8811</b></span>
+      <span>dashboard <b>:8812</b> (reserved)</span>
+      <span>state <b>~/te-lab-p2/state</b></span>
+      <span>about <b>90-120 min</b></span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap grid">
+  <nav class="index" aria-label="Labs">
+    <div class="progress">
+      <span id="progress-text">0 of 17 labs done</span>
+      <div class="bar" aria-hidden="true"><span id="progress-bar"></span></div>
+    </div>
+    <ol id="toc">
+      <li class="group">Set up</li>
+      <li data-lab="lab-0"><a href="#lab-0"><span class="n">00</span>Three terminals</a></li>
+      <li class="group">The rewrite framework</li>
+      <li data-lab="lab-1"><a href="#lab-1"><span class="n">01</span>The rewrite framework</a></li>
+      <li class="group">Context guard</li>
+      <li data-lab="lab-2"><a href="#lab-2"><span class="n">02</span>max_tokens</a></li>
+      <li data-lab="lab-3"><a href="#lab-3"><span class="n">03</span>output_cap</a></li>
+      <li data-lab="lab-4"><a href="#lab-4"><span class="n">04</span>observation_masking</a></li>
+      <li data-lab="lab-5"><a href="#lab-5"><span class="n">05</span>context_clearing</a></li>
+      <li data-lab="lab-6"><a href="#lab-6"><span class="n">06</span>schema_deferral</a></li>
+      <li data-lab="lab-7"><a href="#lab-7"><span class="n">07</span>compaction_guard</a></li>
+      <li class="group">Cache</li>
+      <li data-lab="lab-8"><a href="#lab-8"><span class="n">08</span>cache_planner</a></li>
+      <li data-lab="lab-9"><a href="#lab-9"><span class="n">09</span>cache_hit_monitor</a></li>
+      <li class="group">Router, rung 1</li>
+      <li data-lab="lab-10"><a href="#lab-10"><span class="n">10</span>rules_router</a></li>
+      <li data-lab="lab-11"><a href="#lab-11"><span class="n">11</span>sticky_model</a></li>
+      <li data-lab="lab-12"><a href="#lab-12"><span class="n">12</span>switch_pricer</a></li>
+      <li class="group">Proving it</li>
+      <li data-lab="lab-13"><a href="#lab-13"><span class="n">13</span>The eval harness</a></li>
+      <li data-lab="lab-14"><a href="#lab-14"><span class="n">14</span>Shadow runs</a></li>
+      <li class="group">Wrap up</li>
+      <li data-lab="lab-15"><a href="#lab-15"><span class="n">15</span>Tests</a></li>
+      <li data-lab="lab-16"><a href="#lab-16"><span class="n">16</span>Clean up</a></li>
+    </ol>
+  </nav>
+
+  <main>
+
+<!-- ============================================================ LAB 0 -->
+<section class="lab" id="lab-0">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 00</span><h2>Three terminals</h2>
+      <div class="tags"><span class="tag">setup</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-0"> Done</label>
+  </div>
+  <p class="goal">You will run three things side by side: a fake model provider, the gateway, and your own commands. Everything uses its own state folder and ports (8810, 8811, 8812), so a real gateway on 8787 and your real <code>~/.token-economics</code> stay untouched. The fake provider is the one from the P0 lab; it echoes the request's model, so you can see routing in its replies, and it remembers the last request exactly as it arrived.</p>
+  <div class="flow" aria-label="Request path">
+    <span>T3: curl / cc</span><i>→</i><span class="key">T2: gateway :8810</span><i>→</i><span>T1: fake provider :8811</span><i>…</i><span class="key">policy.json (hot-reloaded)</span>
+  </div>
+  <ol class="steps">
+    <li><div>
+      <p>Install the workspace once, then check the three lab ports are free. No output from <code>lsof</code> means free.</p>
+      <div class="code"><div class="term">any terminal</div><pre>cd ~/HRMS/token-economics
+uv sync --all-packages &gt;/dev/null
+lsof -iTCP:8810 -iTCP:8811 -iTCP:8812 -sTCP:LISTEN</pre></div>
+    </div></li>
+    <li><div>
+      <p>Open three terminals (T1, T2, T3). In <b>each</b> one, go to the repo and load the lab helpers. They set the state folder and define the helpers you will use all lab long: <code>cc</code> and <code>ccf</code> (send a request), <code>last</code>, <code>results</code>, <code>lasthdr</code> (what the fake provider received), <code>decisions</code> (what the gateway did), <code>ledger</code>, <code>stats</code> and <code>resetpolicy</code>.</p>
+      <div class="code"><div class="term">T1, T2 and T3</div><pre>cd ~/HRMS/token-economics
+source docs/labs/p2/lab.sh</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>lab ready: state /Users/you/te-lab-p2/state, gateway http://127.0.0.1:8810, fake provider http://127.0.0.1:8811</pre></div>
+    </div></li>
+    <li><div>
+      <p>Start the fake provider. It prints one line for every request it receives. It also answers <code>GET /_lab/last</code> with the last request exactly as it arrived (headers and body): that is how you will see what the gateway changed.</p>
+      <div class="code"><div class="term">T1</div><pre>uv run python docs/labs/p0/fake_provider.py --port 8811</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>fake provider on http://127.0.0.1:8811</pre></div>
+    </div></li>
+    <li><div>
+      <p>Start the gateway, sending both providers to the fake.</p>
+      <div class="code"><div class="term">T2</div><pre>TOKEN_ECONOMICS_UPSTREAM_ANTHROPIC=$FAKE TOKEN_ECONOMICS_UPSTREAM_OPENAI=$FAKE \
+  uv run token-economics-gateway --port 8810</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>token-economics gateway on http://127.0.0.1:8810  state: /Users/you/te-lab-p2/state</pre></div>
+    </div></li>
+    <li><div>
+      <p>Create your virtual key (shown once) and save it in T3. The gateway reads its key store on every request, so there is no need to restart it.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics init --tenant devx --team platform --caller dhruv --port 8810</pre></div>
+      <div class="expect"><div class="lbl">You should see (the key will differ)</div><pre>state directory: /Users/you/te-lab-p2/state
+virtual key for dhruv@devx: vk-4PKa…dBYA  (id 5dfdb4b5b79729e6)
+This key is shown once; only its hash is stored.
+
+1. start the gateway:  token-economics-gateway --port 8810
+
+...</pre></div>
+    </div></li>
+    <li><div>
+      <p>Save the key. Use your own value.</p>
+      <div class="code"><div class="term">T3</div><pre>export KEY=vk-&lt;paste-your-key-here&gt;</pre></div>
+    </div></li>
+    <li><div>
+      <p>Check the gateway is up and has no policy. <code>"policy":{}</code> means every feature is off: pure observe mode.</p>
+      <div class="code"><div class="term">T3</div><pre>curl -s $GW/_te/health; echo
+uv run token-economics policy show</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>{"status":"ok","adapters":["claude_code","codex","sdk"],"upstreams":["anthropic","openai"],"policy":{},"policy_problems":[],"backends":{}}
+no policy: every feature is off, the gateway only observes</pre></div>
+    </div></li>
+  </ol>
+  <div class="note careful"><span class="k">Careful</span><p>If a command seems to touch your real data, check <code>echo $TOKEN_ECONOMICS_STATE_DIR</code> in that terminal. Every lab command reads it. Never use port 8787 here.</p></div>
+  <div class="note careful"><span class="k">Careful</span><p>Nothing in these labs calls a real model. The fake provider adds extra <code>lab_*</code> fields to its replies and ignores them in requests; a real provider would reject the <code>lab_*</code> fields that <code>make_body.py</code> writes into bodies.</p></div>
+</section>
+
+<!-- ============================================================ LAB 1 -->
+<section class="lab" id="lab-1">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 01 · feature #18</span><h2>The rewrite framework</h2>
+      <div class="tags"><span class="tag">advisory vs enforced</span><span class="tag">hot reload</span><span class="tag">fail open</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-1"> Done</label>
+  </div>
+  <p class="goal">P1 features could only allow or block a request. P2 features can <em>change</em> it. A rewrite is logged as <code>would_rewrite</code> in advisory mode and applied in enforced mode, and the gateway re-reads <code>policy.json</code> when it changes, so no restart is needed. You will watch it with <code>max_tokens</code>, the simplest rewrite, using the fake provider's <code>/_lab/last</code> to see what really went upstream.</p>
+  <ol class="steps">
+    <li><div>
+      <p>Start clean and send a request that asks for 64,000 output tokens, with no policy. <code>mb</code> (make_body.py) writes the JSON body to a file, <code>ccf</code> sends it as Claude Code would, and <code>last</code> summarises what the fake received. <code>decisions</code> prints decisions the gateway logged since you last ran it.</p>
+      <div class="code"><div class="term">T3</div><pre>resetpolicy
+mb $B/big.json --max-tokens 64000
+ccf $B/big.json | tail -1
+last | sed -n 1,2p
+decisions</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>policy cleared
+wrote /Users/you/te-lab-p2/bodies/big.json: 151 bytes
+[HTTP 200]
+model           claude-opus-5-5
+max_tokens      64000
+(no new decisions)</pre></div>
+    </div></li>
+    <li><div>
+      <p>Switch <code>max_tokens</code> to <b>advisory</b> with a cap of 8192 for Opus. The CLI takes a JSON value for <code>set</code>, so objects work.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics policy mode max_tokens advisory &gt; /dev/null
+uv run token-economics policy set max_tokens caps '{"claude-opus-5-5": 8192}' | head -3
+cat "$TOKEN_ECONOMICS_STATE_DIR/policy.json"</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>| feature | mode | settings |
+|---|---|---|
+| max_tokens | advisory | {"caps": {"claude-opus-5-5": 8192}} |
+{
+  "features": {
+    "max_tokens": {
+      "mode": "advisory",
+      "caps": {
+        "claude-opus-5-5": 8192
+      }
+    }
+  }
+}</pre></div>
+    </div></li>
+    <li><div>
+      <p>Send the same request. In advisory mode the provider still gets the original 64,000, but the decisions log says what would have happened.</p>
+      <div class="code"><div class="term">T3</div><pre>ccf $B/big.json | tail -1
+last | sed -n 1,2p
+decisions</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>[HTTP 200]
+model           claude-opus-5-5
+max_tokens      64000
+{"feature": "max_tokens", "action": "would_rewrite", "mode": "advisory", "code": "rewrite", "session_id": "lab-session-1", "changes": ["max_tokens 64000-&gt;8192"]}</pre></div>
+    </div></li>
+    <li><div>
+      <p>Look at one full record. Every field is metadata: who, which feature, which mode, a request id and the change note. No prompt text is ever logged.</p>
+      <div class="code"><div class="term">T3</div><pre>tail -1 "$TOKEN_ECONOMICS_STATE_DIR/decisions.jsonl" | python3 -m json.tool</pre></div>
+      <div class="expect"><div class="lbl">You should see (ts and request_id will differ)</div><pre>{
+    "ts": "2026-11-24T22:57:25.459198+00:00",
+    "feature": "max_tokens",
+    "mode": "advisory",
+    "code": "rewrite",
+    "action": "would_rewrite",
+    "status": 0,
+    "tenant": "devx",
+    "team": "platform",
+    "caller": "dhruv",
+    "session_id": "lab-session-1",
+    "harness": "claude_code",
+    "model": "claude-opus-5-5",
+    "request_id": "2539d4ff90134aed9a3c244b98cbf416",
+    "changes": [
+        "max_tokens 64000-&gt;8192"
+    ]
+}</pre></div>
+    </div></li>
+    <li><div>
+      <p>Switch to <b>enforced</b>. Do not restart anything: the gateway notices the file changed. The provider now receives 8192, and the log says <code>rewritten</code>. <code>stats</code> counts rewrites.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics policy mode max_tokens enforced &gt; /dev/null
+ccf $B/big.json | tail -1
+last | sed -n 1,2p
+decisions
+stats</pre></div>
+      <div class="expect"><div class="lbl">You should see (counters include your earlier requests)</div><pre>[HTTP 200]
+model           claude-opus-5-5
+max_tokens      8192
+{"feature": "max_tokens", "action": "rewritten", "mode": "enforced", "code": "rewrite", "session_id": "lab-session-1", "changes": ["max_tokens 64000-&gt;8192"]}
+{"requests":3,"rows":3,"rewritten":1}</pre></div>
+    </div></li>
+    <li><div>
+      <p>Rewrites always <b>fail open</b>. A compressed request body is never rewritten, because the gateway would have to decompress, edit and recompress it; it forwards it as it came. Send a gzip body while the cap is still enforced: the provider receives the same 64,000-token request with the same byte length, and nothing is logged.</p>
+      <div class="code"><div class="term">T3</div><pre>echo '{"model":"claude-opus-5-5","max_tokens":64000,"lab_scenario":"json","messages":[{"role":"user","content":"hi"}]}' | gzip &gt; $B/z.gz
+wc -c &lt; $B/z.gz | tr -d ' '
+cc -H "content-encoding: gzip" --data-binary @$B/z.gz | tail -1
+lasthdr content-encoding content-length
+decisions</pre></div>
+      <div class="expect"><div class="lbl">You should see (the first number is the compressed size you sent)</div><pre>119
+[HTTP 200]
+content-encoding: gzip
+content-length: 119
+(no new decisions)</pre></div>
+    </div></li>
+  </ol>
+  <div class="note why"><span class="k">Why it matters</span><p>A request rewrite is the first thing in this project that changes what a developer sent. The three safeguards are the point of the lab: advisory mode lets you watch a change before you switch it on; the original bytes go upstream whenever nothing is enforced (a test compares them byte for byte); and a rewriter that raises, or a body it cannot parse, is skipped and the original is sent. Budgets still reserve on the <em>original</em> request.</p></div>
+  <div class="note careful"><span class="k">Careful</span><p>When a rewrite does apply, the body is re-serialised, so its bytes differ from what the client sent (spacing changes, key order is kept). Providers do not care, but a byte-level audit of the original is impossible afterwards. See <code>docs/adr/0003-request-rewrites-and-router-ladder.md</code>.</p></div>
+  <div class="note try"><span class="k">Explore</span><p>Code path: <code>services/policy/src/token_economics_svc_policy/engine.py</code> (rewrites run after every <code>before</code> has allowed the request, in <code>order</code>), and <code>tests/integration/test_rewrite.py</code>. A rewrite that returns <em>nothing</em> to change leaves no decisions line, which is why "no new decisions" is itself an answer.</p></div>
+</section>
+
+<!-- ============================================================ LAB 2 -->
+<section class="lab" id="lab-2">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 02 · feature #19</span><h2>max_tokens</h2>
+      <div class="tags"><span class="tag">per-model caps</span><span class="tag">never raises</span><span class="tag">thinking guard</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-2"> Done</label>
+  </div>
+  <p class="goal">Cap <code>max_tokens</code> per model. It only ever lowers the value, never raises it, and it steps aside when the cap would break extended thinking.</p>
+  <ol class="steps">
+    <li><div>
+      <p>Enforce a cap of 8192 for Opus. Every following step reuses this policy.</p>
+      <div class="code"><div class="term">T3</div><pre>resetpolicy
+uv run token-economics policy mode max_tokens enforced &gt; /dev/null
+uv run token-economics policy set max_tokens caps '{"claude-opus-5-5": 8192}' | tail -n +3 | head -1</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>policy cleared
+| max_tokens | enforced | {"caps": {"claude-opus-5-5": 8192}} |</pre></div>
+    </div></li>
+    <li><div>
+      <p><b>Lowered.</b> A request for 64,000 becomes 8192, with a note you can read in the log.</p>
+      <div class="code"><div class="term">T3</div><pre>mb $B/a.json --max-tokens 64000
+ccf $B/a.json | tail -1
+last | sed -n 1,2p
+decisions</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>wrote /Users/you/te-lab-p2/bodies/a.json: 151 bytes
+[HTTP 200]
+model           claude-opus-5-5
+max_tokens      8192
+{"feature": "max_tokens", "action": "rewritten", "mode": "enforced", "code": "rewrite", "session_id": "lab-session-1", "changes": ["max_tokens 64000-&gt;8192"]}</pre></div>
+    </div></li>
+    <li><div>
+      <p><b>Never raised.</b> A request already below the cap is untouched and not even logged.</p>
+      <div class="code"><div class="term">T3</div><pre>mb $B/b.json --max-tokens 1000
+ccf $B/b.json | tail -1
+last | sed -n 1,2p
+decisions</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>wrote /Users/you/te-lab-p2/bodies/b.json: 150 bytes
+[HTTP 200]
+model           claude-opus-5-5
+max_tokens      1000
+(no new decisions)</pre></div>
+    </div></li>
+    <li><div>
+      <p><b>Model ids match exactly.</b> Sonnet has no cap, so it is left alone. Now add a <code>default</code> for models without their own cap: Sonnet drops to 4096, Opus keeps its own 8192, and an id that is not spelled exactly (a made-up <code>-latest</code> alias) gets the default too, not Opus's cap. The log has three lines, one for each rewrite: Sonnet to 4096, Opus to 8192, and the <code>-latest</code> id to 4096 (the Sonnet call before the default existed changed nothing and logged nothing).</p>
+      <div class="code"><div class="term">T3</div><pre>mb $B/s.json --model claude-sonnet-5-5 --max-tokens 64000
+ccf $B/s.json | tail -1; last | sed -n 1,2p
+uv run token-economics policy set max_tokens default 4096 &gt; /dev/null
+ccf $B/s.json | tail -1; last | sed -n 1,2p
+ccf $B/a.json | tail -1; last | sed -n 1,2p
+mb $B/l.json --model claude-opus-5-5-latest --max-tokens 64000
+ccf $B/l.json | tail -1; last | sed -n 1,2p
+decisions</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>wrote /Users/you/te-lab-p2/bodies/s.json: 153 bytes
+[HTTP 200]
+model           claude-sonnet-5-5
+max_tokens      64000
+[HTTP 200]
+model           claude-sonnet-5-5
+max_tokens      4096
+[HTTP 200]
+model           claude-opus-5-5
+max_tokens      8192
+wrote /Users/you/te-lab-p2/bodies/l.json: 158 bytes
+[HTTP 200]
+model           claude-opus-5-5-latest
+max_tokens      4096
+{"feature": "max_tokens", "action": "rewritten", "mode": "enforced", "code": "rewrite", "session_id": "lab-session-1", "changes": ["max_tokens 64000-&gt;4096"]}
+{"feature": "max_tokens", "action": "rewritten", "mode": "enforced", "code": "rewrite", "session_id": "lab-session-1", "changes": ["max_tokens 64000-&gt;8192"]}
+{"feature": "max_tokens", "action": "rewritten", "mode": "enforced", "code": "rewrite", "session_id": "lab-session-1", "changes": ["max_tokens 64000-&gt;4096"]}</pre></div>
+    </div></li>
+    <li><div>
+      <p><b>The thinking guard.</b> With extended thinking the API needs <code>max_tokens</code> greater than <code>budget_tokens</code>. A thinking budget of 10,000 is above the 8192 cap, so the request is left alone. A budget of 4,000 leaves room, so it is capped.</p>
+      <div class="code"><div class="term">T3</div><pre>mb $B/t10.json --thinking-budget 10000
+ccf $B/t10.json | tail -1; last | sed -n 1,3p
+mb $B/t4.json --thinking-budget 4000
+ccf $B/t4.json | tail -1; last | sed -n 1,3p
+decisions</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>wrote /Users/you/te-lab-p2/bodies/t10.json: 208 bytes
+[HTTP 200]
+model           claude-opus-5-5
+max_tokens      64000
+thinking        {'type': 'enabled', 'budget_tokens': 10000}
+wrote /Users/you/te-lab-p2/bodies/t4.json: 207 bytes
+[HTTP 200]
+model           claude-opus-5-5
+max_tokens      8192
+thinking        {'type': 'enabled', 'budget_tokens': 4000}
+{"feature": "max_tokens", "action": "rewritten", "mode": "enforced", "code": "rewrite", "session_id": "lab-session-1", "changes": ["max_tokens 64000-&gt;8192"]}</pre></div>
+    </div></li>
+  </ol>
+  <div class="note why"><span class="k">Why it matters</span><p>Many agents ask for the model's maximum output (64,000) on every call even though most answers are a few hundred tokens. A reservation is priced on that number, and a runaway answer is paid for in full. <code>max_tokens</code> is not part of the cached prefix, so lowering it costs nothing in cache.</p></div>
+  <div class="note careful"><span class="k">Careful</span><p>A lower cap can truncate a long answer (<code>stop_reason: max_tokens</code>). Pick caps from the baseline's output-token distribution, not from this lab. The feature has not been run against the live API.</p></div>
+  <div class="note try"><span class="k">Explore</span><p>Config and notes: <code>features/max-tokens/README.md</code>. Tests that match this lab: <code>test_never_raises_max_tokens</code>, <code>test_model_ids_match_exactly</code>, <code>test_does_not_rewrite_when_cap_would_not_exceed_the_thinking_budget</code> in <code>features/max-tokens/tests/unit/</code>.</p></div>
+</section>
+
+<!-- ============================================================ LAB 3 -->
+<section class="lab" id="lab-3">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 03 · feature #20</span><h2>output_cap</h2>
+      <div class="tags"><span class="tag">head + tail</span><span class="tag">protected tools</span><span class="tag">never cuts errors</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-3"> Done</label>
+  </div>
+  <p class="goal">Cap oversized tool results before they are sent: keep the head and the tail, and put one marker line between them. Edit anchors (the <code>Read</code> tool), error results and tracebacks are never cut.</p>
+  <ol class="steps">
+    <li><div>
+      <p>Enforce a deliberately small limit of 1,000 tokens (4,000 characters at 4 characters per token). The helper <code>results</code> prints one line per tool result the fake received: id, <code>is_error</code>, length, and how the text starts and ends.</p>
+      <div class="code"><div class="term">T3</div><pre>resetpolicy
+uv run token-economics policy mode output_cap enforced &gt; /dev/null
+uv run token-economics policy set output_cap limit_tokens 1000 | tail -n +3 | head -1</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>policy cleared
+| output_cap | enforced | {"limit_tokens": 1000} |</pre></div>
+    </div></li>
+    <li><div>
+      <p>Build a body with three 20,000-character results: result 0 comes from <code>Read</code> (protected), result 1 from <code>Bash</code>, and result 2 is a <code>Bash</code> error (<code>is_error: true</code>). Only result 1 should be cut.</p>
+      <div class="code"><div class="term">T3</div><pre>mb $B/oc1.json --tool-results 3 --result-chars 20000 --protected-at 0 --tool-name Read --error-result
+ccf $B/oc1.json | tail -1
+results
+decisions</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>wrote /Users/you/te-lab-p2/bodies/oc1.json: 62,647 bytes
+[HTTP 200]
+tu00 is_error=False len=20000  'line 0000 of result 00' ... 'of result 00 xxxxxxxx\n'
+tu01 is_error=False len=4067   'line 0000 of result 01' ... 'of result 01 xxxxxxxx\n'
+       cut at: 'xx\nline 0087 of res\n[token-economics: 16000 characters removed from this tool result]\nult 01 xxxxxxxx\nlin'
+tu02 is_error=True len=20000  'line 0000 of result 02' ... 'of result 02 xxxxxxxx\n'
+{"feature": "output_cap", "action": "rewritten", "mode": "enforced", "code": "rewrite", "session_id": "lab-session-1", "changes": ["capped 1 tool results, 16000 chars removed"]}</pre></div>
+    </div></li>
+    <li><div>
+      <p>Result 1 is now 4,067 characters: 2,800 from the head (70% of the allowance), a marker line, and 1,200 from the tail. The log note holds counts only.</p>
+      <div class="code"><div class="term">T3</div><pre>last | grep tool_results</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>tool_results    3 total, 0 masked, 1 capped</pre></div>
+    </div></li>
+    <li><div>
+      <p>Protected patterns. A result that contains a Python traceback is never cut either, however long it is. Here the last of two 20,000-character results has a traceback in its middle: result 0 is cut, result 1 is not.</p>
+      <div class="code"><div class="term">T3</div><pre>mb $B/oc2.json --tool-results 2 --result-chars 20000 --traceback-result
+ccf $B/oc2.json | tail -1
+results
+decisions</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>wrote /Users/you/te-lab-p2/bodies/oc2.json: 41,280 bytes
+[HTTP 200]
+tu00 is_error=False len=4067   'line 0000 of result 00' ... 'of result 00 xxxxxxxx\n'
+       cut at: 'xx\nline 0087 of res\n[token-economics: 16000 characters removed from this tool result]\nult 00 xxxxxxxx\nlin'
+tu01 is_error=False len=18669  'line 0000 ok\nline 0001' ... 'e 1426 ok\nline 1427 ok'
+{"feature": "output_cap", "action": "rewritten", "mode": "enforced", "code": "rewrite", "session_id": "lab-session-1", "changes": ["capped 1 tool results, 16000 chars removed"]}</pre></div>
+    </div></li>
+    <li><div>
+      <p>Tune it. Halve the limit and the cut result shrinks. Then replace the protected tool list with an empty one (the config <em>replaces</em> the default list) and the <code>Read</code> result is cut as well.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics policy set output_cap limit_tokens 500 &gt; /dev/null
+ccf $B/oc1.json | tail -1; results
+uv run token-economics policy set output_cap protect_tools '[]' &gt; /dev/null
+ccf $B/oc1.json | tail -1; results</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>[HTTP 200]
+tu00 is_error=False len=20000  'line 0000 of result 00' ... 'of result 00 xxxxxxxx\n'
+tu01 is_error=False len=2067   'line 0000 of result 01' ... 'of result 01 xxxxxxxx\n'
+       cut at: '0043 of result 01 x\n[token-economics: 18000 characters removed from this tool result]\n6 of result 01 xxxx'
+tu02 is_error=True len=20000  'line 0000 of result 02' ... 'of result 02 xxxxxxxx\n'
+[HTTP 200]
+tu00 is_error=False len=2067   'line 0000 of result 00' ... 'of result 00 xxxxxxxx\n'
+       cut at: '0043 of result 00 x\n[token-economics: 18000 characters removed from this tool result]\n6 of result 00 xxxx'
+tu01 is_error=False len=2067   'line 0000 of result 01' ... 'of result 01 xxxxxxxx\n'
+       cut at: '0043 of result 01 x\n[token-economics: 18000 characters removed from this tool result]\n6 of result 01 xxxx'
+tu02 is_error=True len=20000  'line 0000 of result 02' ... 'of result 02 xxxxxxxx\n'</pre></div>
+    </div></li>
+  </ol>
+  <div class="note why"><span class="k">Why it matters</span><p>A single huge tool result (a log dump, a recursive <code>ls</code>) is re-sent on every later turn, so it is paid for again each time. The cap depends only on the text and the config, so a result cut on turn 5 is cut identically on turn 6 and the cached prefix stays stable; only the first turn it applies changes the prefix once.</p></div>
+  <div class="note careful"><span class="k">Careful</span><p>Characters stand in for tokens (<code>chars_per_token</code>, default 4); no tokenizer is used. The protect patterns are regexes tuned on small samples. Whether head and tail lose something an agent needs is a question for the eval harness (Lab 13), not for this lab.</p></div>
+  <div class="note try"><span class="k">Explore</span><p>Defaults for <code>protect_tools</code> and <code>protect_patterns</code> are in <code>features/output-cap/README.md</code>. Unit tests: <code>test_caps_an_oversized_string_result_keeping_head_and_tail</code>, <code>test_error_results_are_never_capped</code>, <code>test_results_with_tracebacks_and_failures_are_never_capped</code>.</p></div>
+</section>
+
+<!-- ============================================================ LAB 4 -->
+<section class="lab" id="lab-4">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 04 · feature #21</span><h2>observation_masking</h2>
+      <div class="tags"><span class="tag">step boundary</span><span class="tag">cache-stable</span><span class="tag">order</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-4"> Done</label>
+  </div>
+  <p class="goal">Replace the content of old tool results with a one-line marker, but only in steps, so the masked prefix stays byte-identical between steps and the provider's cache keeps hitting.</p>
+  <ol class="steps">
+    <li><div>
+      <p>Enforce it with the defaults (<code>min_events 10, keep 5, step 10</code>). The rule is <code>boundary = ((n - keep) // step) * step</code>, and results with an index below the boundary are masked. Send bodies with 14, 15, 16 and 25 tool results of 500 characters each. With 14 the boundary is 0: <b>no change</b>. With 15 it is 10: ten results are masked. With 25 it is 20.</p>
+      <div class="code"><div class="term">T3</div><pre>resetpolicy
+uv run token-economics policy mode observation_masking enforced &gt; /dev/null
+for n in 14 15 16 25; do
+  mb $B/om$n.json --tool-results $n --result-chars 500 &gt; /dev/null
+  echo "n=$n"; ccf $B/om$n.json | tail -1; last | grep tool_results; decisions
+done</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>policy cleared
+n=14
+[HTTP 200]
+tool_results    14 total, 0 masked, 0 capped
+(no new decisions)
+n=15
+[HTTP 200]
+tool_results    15 total, 10 masked, 0 capped
+{"feature": "observation_masking", "action": "rewritten", "mode": "enforced", "code": "rewrite", "session_id": "lab-session-1", "changes": ["masked 10 of 15 tool results, 5000 chars"]}
+n=16
+[HTTP 200]
+tool_results    16 total, 10 masked, 0 capped
+{"feature": "observation_masking", "action": "rewritten", "mode": "enforced", "code": "rewrite", "session_id": "lab-session-1", "changes": ["masked 10 of 16 tool results, 5000 chars"]}
+n=25
+[HTTP 200]
+tool_results    25 total, 20 masked, 0 capped
+{"feature": "observation_masking", "action": "rewritten", "mode": "enforced", "code": "rewrite", "session_id": "lab-session-1", "changes": ["masked 20 of 25 tool results, 10000 chars"]}</pre></div>
+    </div></li>
+    <li><div>
+      <p>Look at what a masked result became. The ids and the order are kept, so the conversation is still valid.</p>
+      <div class="code"><div class="term">T3</div><pre>ccf $B/om15.json | tail -1
+results | sed -n 9,12p</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>[HTTP 200]
+tu08 is_error=False len=53     '[token-economics: tool' ... 'asked, 500 characters]'
+tu09 is_error=False len=53     '[token-economics: tool' ... 'asked, 500 characters]'
+tu10 is_error=False len=500    'line 0000 of result 10' ... 'x\nline 0015 of result '
+tu11 is_error=False len=500    'line 0000 of result 11' ... 'x\nline 0015 of result '</pre></div>
+    </div></li>
+    <li><div>
+      <p>The point of the step: bodies with 15 and 16 results mask the same ten, so everything before the boundary is byte-identical and the cached prefix survives. Hash the first 21 messages (the system turn and ten results) of what the fake received for 15, 16 and 24 results.</p>
+      <div class="code"><div class="term">T3</div><pre>mb $B/om24.json --tool-results 24 --result-chars 500 &gt; /dev/null
+for n in 15 16 24; do
+  ccf $B/om$n.json &gt; /dev/null
+  curl -s $FAKE/_lab/last | python3 -c 'import json,sys,hashlib; m=json.load(sys.stdin)["body"]["messages"][:21]; print(sys.argv[1], hashlib.sha256(json.dumps(m).encode()).hexdigest()[:16])' $n
+done</pre></div>
+      <div class="expect"><div class="lbl">You should see (the three hashes are identical; the value itself will be the same on your machine)</div><pre>15 22294f89f103b461
+16 22294f89f103b461
+24 22294f89f103b461</pre></div>
+    </div></li>
+    <li><div>
+      <p>Protected tools are never masked. Make result 3 a <code>Read</code> result: nine results are masked instead of ten.</p>
+      <div class="code"><div class="term">T3</div><pre>decisions &gt; /dev/null
+mb $B/om_p.json --tool-results 15 --result-chars 500 --protected-at 3 --tool-name Read &gt; /dev/null
+ccf $B/om_p.json | tail -1; last | grep tool_results; decisions</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>[HTTP 200]
+tool_results    15 total, 9 masked, 0 capped
+{"feature": "observation_masking", "action": "rewritten", "mode": "enforced", "code": "rewrite", "session_id": "lab-session-1", "changes": ["masked 9 of 15 tool results, 4500 chars"]}</pre></div>
+    </div></li>
+    <li><div>
+      <p><b>Order.</b> Put <code>output_cap</code> before <code>observation_masking</code>. <code>order</code> is a list, so edit <code>policy.json</code> (the CLI cannot express it). Send 15 results of 20,000 characters. Then swap the order. Compare both logs, the first result the provider received (a masked one) and the hash of the body.</p>
+      <div class="code"><div class="term">T3</div><pre>mb $B/ord.json --tool-results 15 --result-chars 20000 &gt; /dev/null
+for ord in '["output_cap","observation_masking"]' '["observation_masking","output_cap"]'; do
+  echo "{\"order\": $ord, \"features\": {\"output_cap\": {\"mode\": \"enforced\", \"limit_tokens\": 1000}, \"observation_masking\": {\"mode\": \"enforced\"}}}" &gt; "$TOKEN_ECONOMICS_STATE_DIR/policy.json"
+  echo "order $ord"; ccf $B/ord.json | tail -1; decisions; last | grep tool_results; results | sed -n 1p; lastbody
+done</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>order ["output_cap","observation_masking"]
+[HTTP 200]
+{"feature": "output_cap", "action": "rewritten", "mode": "enforced", "code": "rewrite", "session_id": "lab-session-1", "changes": ["capped 15 tool results, 240000 chars removed"]}
+{"feature": "observation_masking", "action": "rewritten", "mode": "enforced", "code": "rewrite", "session_id": "lab-session-1", "changes": ["masked 10 of 15 tool results, 40670 chars"]}
+tool_results    15 total, 10 masked, 5 capped
+tu00 is_error=False len=54     '[token-economics: tool' ... 'sked, 4067 characters]'
+body sha256: fa05bdf3b62e5295
+order ["observation_masking","output_cap"]
+[HTTP 200]
+{"feature": "observation_masking", "action": "rewritten", "mode": "enforced", "code": "rewrite", "session_id": "lab-session-1", "changes": ["masked 10 of 15 tool results, 200000 chars"]}
+{"feature": "output_cap", "action": "rewritten", "mode": "enforced", "code": "rewrite", "session_id": "lab-session-1", "changes": ["capped 5 tool results, 80000 chars removed"]}
+tool_results    15 total, 10 masked, 5 capped
+tu00 is_error=False len=55     '[token-economics: tool' ... 'ked, 20000 characters]'
+body sha256: 1ccf94b41d9ee90d</pre></div>
+    </div></li>
+  </ol>
+  <div class="note why"><span class="k">Why it matters</span><p>plan/06 finds masking <em>negative</em> at 7 or fewer events (the rewrite costs a cache write and saves little), hence the trigger above 10. Moving the boundary only every 10 events means 9 turns out of 10 resend exactly the same masked history, which the provider reads from cache.</p></div>
+  <div class="note careful"><span class="k">Careful</span><p>The two orders do <b>not</b> send the same bytes, which is the lesson: the hashes differ. The only difference is the character count inside each masked marker. With <code>output_cap</code> first, the masked marker says the result had 4,067 characters (the capped size) and the cap also works on results masking then removes anyway (15 cut, 240,000 characters). With masking first, the marker keeps the original 20,000. Pick one order and keep it: a result must read the same on every later turn or the cached prefix breaks, and the documented order is cap, then masking.</p></div>
+  <div class="note try"><span class="k">Explore</span><p><code>features/observation-masking/README.md</code>. The prefix test is <code>test_prefix_is_byte_identical_while_the_boundary_has_not_moved</code>. Try <code>policy set observation_masking step 5</code> and watch the boundary move twice as often.</p></div>
+</section>
+
+<!-- ============================================================ LAB 5 -->
+<section class="lab" id="lab-5">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 05 · feature #22</span><h2>context_clearing</h2>
+      <div class="tags"><span class="tag">server-side</span><span class="tag warn">unverified API names</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-5"> Done</label>
+  </div>
+  <p class="goal">Instead of editing history itself, ask the provider to drop old tool uses once the prompt passes a trigger. The rewrite adds a <code>context_management</code> field and an <code>anthropic-beta</code> header.</p>
+  <ol class="steps">
+    <li><div>
+      <p>Enforce it with defaults and send a small body. The fake shows the field and the header exactly as the provider would receive them.</p>
+      <div class="code"><div class="term">T3</div><pre>resetpolicy
+uv run token-economics policy mode context_clearing enforced &gt; /dev/null
+mb $B/cc1.json --tool-results 2
+ccf $B/cc1.json | tail -1
+last
+decisions</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>policy cleared
+wrote /Users/you/te-lab-p2/bodies/cc1.json: 965 bytes
+[HTTP 200]
+model           claude-opus-5-5
+max_tokens      64000
+thinking        None
+context_mgmt    {"edits": [{"type": "clear_tool_uses_20250919", "trigger": {"type": "input_tokens", "value": 35000}, "keep": {"type": "tool_uses", "value": 5}, "clear_at_least": {"type": "input_tokens", "value": 4000}}]}
+tools           0 total, 0 deferred
+tool_results    2 total, 0 masked, 0 capped
+body bytes      1193
+x-claude-code-session-id lab-session-1
+anthropic-beta  context-management-2025-06-27
+{"feature": "context_clearing", "action": "rewritten", "mode": "enforced", "code": "rewrite", "session_id": "lab-session-1", "changes": ["context_management trigger=35000 keep=5 clear_at_least=4000"]}</pre></div>
+    </div></li>
+    <li><div>
+      <p>The same field, pretty-printed from the request the fake received.</p>
+      <div class="code"><div class="term">T3</div><pre>curl -s $FAKE/_lab/last | python3 -c 'import json,sys; print(json.dumps(json.load(sys.stdin)["body"]["context_management"], indent=1))'</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>{
+ "edits": [
+  {
+   "type": "clear_tool_uses_20250919",
+   "trigger": {
+    "type": "input_tokens",
+    "value": 35000
+   },
+   "keep": {
+    "type": "tool_uses",
+    "value": 5
+   },
+   "clear_at_least": {
+    "type": "input_tokens",
+    "value": 4000
+   }
+  }
+ ]
+}</pre></div>
+    </div></li>
+    <li><div>
+      <p>It leaves a client's own <code>context_management</code> alone, and (when <code>models</code> is set) other models. Add the client's own beta header to see that the new value is <em>appended</em>, not substituted.</p>
+      <div class="code"><div class="term">T3</div><pre>python3 - &lt;&lt;'EOF'
+import json, os
+b = json.load(open(os.environ["B"] + "/cc1.json"))
+b["context_management"] = {"edits": [{"type": "mine"}]}
+json.dump(b, open(os.environ["B"] + "/cc2.json", "w"))
+EOF
+ccf $B/cc2.json | tail -1; last | grep context_mgmt; decisions
+uv run token-economics policy set context_clearing models '["claude-sonnet-5-5"]' &gt; /dev/null
+ccf $B/cc1.json | tail -1; last | grep context_mgmt; decisions
+uv run token-economics policy set context_clearing models '[]' &gt; /dev/null
+ccf $B/cc1.json -H "anthropic-beta: interleaved-thinking-2025-05-14" | tail -1; last | grep beta</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>[HTTP 200]
+context_mgmt    {"edits": [{"type": "mine"}]}
+(no new decisions)
+[HTTP 200]
+context_mgmt    null
+(no new decisions)
+[HTTP 200]
+anthropic-beta  interleaved-thinking-2025-05-14
+anthropic-beta  context-management-2025-06-27</pre></div>
+    </div></li>
+  </ol>
+  <div class="note careful"><span class="k">Careful</span><p><b>Every API name here is an unverified guess</b>: the edit type <code>clear_tool_uses_20250919</code>, the beta value <code>context-management-2025-06-27</code> and the field names are configurable defaults from the plan, never checked against the live API. Claude Code over a subscription login may refuse the beta header entirely. Do not enforce this on real traffic until you have verified them (<code>features/context-clearing/README.md</code>). The lab only proves the gateway adds what it is configured to add.</p></div>
+  <div class="note why"><span class="k">Why it matters</span><p>Clearing rewrites the prefix at the point it fires, so that turn pays a cache write; <code>clear_at_least</code> stops it firing for small gains. The trigger (35,000 tokens) is evaluated by the provider, not by the gateway: this feature has no way to know whether it fired.</p></div>
+  <div class="note try"><span class="k">Explore</span><p>Change a setting with <code>uv run token-economics policy set context_clearing trigger 20000</code> and send again to see the value in the field. Edit <code>beta</code> to try another header name.</p></div>
+</section>
+
+<!-- ============================================================ LAB 6 -->
+<section class="lab" id="lab-6">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 06 · feature #23</span><h2>schema_deferral</h2>
+      <div class="tags"><span class="tag">tool schemas</span><span class="tag">sticky per session</span><span class="tag warn">unverified API names</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-6"> Done</label>
+  </div>
+  <p class="goal">With many tools, the tool schemas are a large fixed part of every prompt. This feature marks the less-used custom tools <code>defer_loading: true</code>, appends a search tool so the model can still find them, and adds a beta header.</p>
+  <ol class="steps">
+    <li><div>
+      <p>Enforce it. Send a body with 22 tools (6 core tools such as <code>Bash</code> and <code>Read</code>, which stay loaded, plus 16 <code>mcp__srv__*</code> tools) in a fresh session.</p>
+      <div class="code"><div class="term">T3</div><pre>resetpolicy
+uv run token-economics policy mode schema_deferral enforced &gt; /dev/null
+export SESSION=sd-b
+mb $B/sd22.json --tools 22 --tool-results 1 --result-chars 100000
+ccf $B/sd22.json | tail -1
+last | grep -E 'tools|beta'
+decisions</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>policy cleared
+wrote /Users/you/te-lab-p2/bodies/sd22.json: 105,958 bytes
+[HTTP 200]
+tools           23 total, 16 deferred
+anthropic-beta  advanced-tool-use-2025-11-20
+{"feature": "schema_deferral", "action": "rewritten", "mode": "enforced", "code": "rewrite", "session_id": "sd-b", "changes": ["deferred 16 of 22 tools"]}</pre></div>
+    </div></li>
+    <li><div>
+      <p>The core tools stay loaded; the search tool was appended as the 23rd tool.</p>
+      <div class="code"><div class="term">T3</div><pre>curl -s $FAKE/_lab/last | python3 -c '
+import json, sys
+t = json.load(sys.stdin)["body"]["tools"]
+print("loaded:", [x["name"] for x in t if not x.get("defer_loading")])
+print("a deferred tool:", t[6])'</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>loaded: ['Bash', 'Read', 'Edit', 'Write', 'Grep', 'Glob', 'tool_search_tool_regex']
+a deferred tool: {'name': 'mcp__srv__t0', 'description': 'tool mcp__srv__t0', 'input_schema': {'type': 'object', 'properties': {}}, 'defer_loading': True}</pre></div>
+    </div></li>
+    <li><div>
+      <p><b>The session stays deferred.</b> Send a 9-tool body in the same session, then in a new one. The share rule shrinks as a conversation grows, so without the memory a session could stop deferring half way, change its tool list and lose its cached prefix.</p>
+      <div class="code"><div class="term">T3</div><pre>mb $B/sd9.json --tools 9
+ccf $B/sd9.json | tail -1; last | grep tools; decisions
+export SESSION=sd-c
+ccf $B/sd9.json | tail -1; last | grep tools; decisions</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>wrote /Users/you/te-lab-p2/bodies/sd9.json: 1,112 bytes
+[HTTP 200]
+tools           10 total, 3 deferred
+{"feature": "schema_deferral", "action": "rewritten", "mode": "enforced", "code": "rewrite", "session_id": "sd-b", "changes": ["deferred 3 of 9 tools"]}
+[HTTP 200]
+tools           10 total, 3 deferred
+{"feature": "schema_deferral", "action": "rewritten", "mode": "enforced", "code": "rewrite", "session_id": "sd-c", "changes": ["deferred 3 of 9 tools"]}</pre></div>
+    </div></li>
+    <li><div>
+      <p><b>The 20-tool trap.</b> The count rule is "more than 20 tools", but there is also a share rule: schemas above 10% of the estimated prompt. A 20-tool body with a big prompt does nothing; the same 20 tools with a tiny prompt fire on the share rule.</p>
+      <div class="code"><div class="term">T3</div><pre>export SESSION=sd-a
+mb $B/sd20big.json --tools 20 --tool-results 1 --result-chars 100000 &gt; /dev/null
+ccf $B/sd20big.json | tail -1; last | grep tools; decisions
+export SESSION=sd-e
+mb $B/sd20tiny.json --tools 20 &gt; /dev/null
+ccf $B/sd20tiny.json | tail -1; last | grep tools; decisions</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>[HTTP 200]
+tools           20 total, 0 deferred
+(no new decisions)
+[HTTP 200]
+tools           21 total, 14 deferred
+{"feature": "schema_deferral", "action": "rewritten", "mode": "enforced", "code": "rewrite", "session_id": "sd-e", "changes": ["deferred 14 of 20 tools"]}</pre></div>
+    </div></li>
+    <li><div>
+      <p>If the harness already manages tool search (any tool has <code>defer_loading</code>, or a <code>tool_search_tool*</code> type), the feature does nothing.</p>
+      <div class="code"><div class="term">T3</div><pre>python3 - &lt;&lt;'EOF'
+import json, os
+b = json.load(open(os.environ["B"] + "/sd22.json"))
+b["tools"][5]["defer_loading"] = True
+json.dump(b, open(os.environ["B"] + "/sd_h.json", "w"))
+EOF
+export SESSION=sd-d
+ccf $B/sd_h.json | tail -1; last | grep tools; decisions</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>[HTTP 200]
+tools           22 total, 1 deferred
+(no new decisions)</pre></div>
+    </div></li>
+  </ol>
+  <div class="note careful"><span class="k">Careful</span><p><b>Unverified names again</b>: the search tool type <code>tool_search_tool_regex_20251119</code>, the beta <code>advanced-tool-use-2025-11-20</code> and the <code>defer_loading</code> field are configurable guesses. Recent Claude Code already defers MCP tools itself, in which case this feature stays out of the way (step 5). The first rewritten request misses the cache because the tool list is part of the cached prefix.</p></div>
+  <div class="note why"><span class="k">Why it matters</span><p>Thirty MCP tools can cost thousands of tokens on every turn, whether or not any is used. Deferral keeps the names reachable through search and removes the schemas from the loaded prompt.</p></div>
+  <div class="note try"><span class="k">Explore</span><p><code>features/schema-deferral/README.md</code>. Tests: <code>test_fires_on_schema_share_of_context</code> and <code>test_a_session_that_deferred_keeps_deferring_as_its_context_grows</code>. Add a tool to <code>keep</code> with <code>policy set schema_deferral keep '["Bash","Read","mcp__srv__t0"]'</code> (the list replaces the default).</p></div>
+</section>
+
+<!-- ============================================================ LAB 7 -->
+<section class="lab" id="lab-7">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 07 · feature #24</span><h2>compaction_guard</h2>
+      <div class="tags"><span class="tag">never rewrites</span><span class="tag">429 compaction_limit</span><span class="tag warn">heuristic</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-7"> Done</label>
+  </div>
+  <p class="goal">Count how often a session has been compacted and refuse the call after the third, telling the developer to start a new session. It never rewrites a request.</p>
+  <ol class="steps">
+    <li><div>
+      <p>The guard reads the <b>prompt size from the ledger row</b> the gateway just wrote: fresh input + cache read + cache writes. A compaction is counted when a call's prompt is below 50% of the previous main call's prompt, and the previous one was at least 50,000. <code>make_body.py --prompt-tokens N</code> makes the fake report exactly N prompt tokens. Send 100k, 30k, 100k, 30k, 100k, 30k and watch the state file: three drops, three compactions.</p>
+      <div class="code"><div class="term">T3</div><pre>resetpolicy
+uv run token-economics policy mode compaction_guard enforced &gt; /dev/null
+export SESSION=cg-1
+for p in 100000 30000 100000 30000 100000 30000; do
+  mb $B/cg.json --prompt-tokens $p &gt; /dev/null
+  echo "prompt $p: $(ccf $B/cg.json | tail -1)"; sleep 0.5
+  python3 -c 'import json,os; print("   ", json.load(open(os.environ["TOKEN_ECONOMICS_STATE_DIR"] + "/compaction_guard.json"))["sessions"]["cg-1"])'
+done</pre></div>
+      <div class="expect"><div class="lbl">You should see (last_seen will differ)</div><pre>policy cleared
+prompt 100000: [HTTP 200]
+    {'count': 0, 'last_prompt': 100000, 'last_seen': 1795561055.226601}
+prompt 30000: [HTTP 200]
+    {'count': 1, 'last_prompt': 30000, 'last_seen': 1795561055.908617}
+prompt 100000: [HTTP 200]
+    {'count': 1, 'last_prompt': 100000, 'last_seen': 1795561056.591606}
+prompt 30000: [HTTP 200]
+    {'count': 2, 'last_prompt': 30000, 'last_seen': 1795561057.272306}
+prompt 100000: [HTTP 200]
+    {'count': 2, 'last_prompt': 100000, 'last_seen': 1795561057.95649}
+prompt 30000: [HTTP 200]
+    {'count': 3, 'last_prompt': 30000, 'last_seen': 1795561058.647994}</pre></div>
+    </div></li>
+    <li><div>
+      <p>Check what the ledger says the prompt sizes were, then send a seventh call. The third compaction has been counted, so the gateway answers 429 itself; the request never reaches the provider. <code>decisions</code> shows the code.</p>
+      <div class="code"><div class="term">T3</div><pre>ledger session_id,fresh_input,cache_read,cache_write_5m,cache_write_1h | tail -3
+mb $B/cg.json --prompt-tokens 100000 &gt; /dev/null
+ccf $B/cg.json
+decisions
+stats</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>cg-1           30000        0           0               0             
+cg-1           100000       0           0               0             
+cg-1           30000        0           0               0             
+{"type": "error", "error": {"type": "rate_limit_error", "message": "Token Economics: this session has been compacted 3 times; start a new session (each compaction rewrites the cache and loses detail)."}}
+[HTTP 429]
+{"feature": "compaction_guard", "action": "blocked", "mode": "enforced", "code": "compaction_limit", "session_id": "cg-1"}
+{"requests":44,"rows":43,"rewritten":26,"unpriced":1,"blocked":1}</pre></div>
+    </div></li>
+    <li><div>
+      <p>Other sessions are unaffected, and in <b>advisory</b> mode the same session is logged as <code>would_block</code> but allowed.</p>
+      <div class="code"><div class="term">T3</div><pre>export SESSION=cg-2
+ccf $B/cg.json | tail -1
+export SESSION=cg-1
+uv run token-economics policy mode compaction_guard advisory &gt; /dev/null
+ccf $B/cg.json | tail -1
+decisions</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>[HTTP 200]
+[HTTP 200]
+{"feature": "compaction_guard", "action": "would_block", "mode": "advisory", "code": "compaction_limit", "session_id": "cg-1"}</pre></div>
+    </div></li>
+  </ol>
+  <div class="note why"><span class="k">Why it matters</span><p>Each compaction rewrites the cached prefix and loses detail; a session that has been compacted three times is usually better restarted from a clean brief. The wording of the 429 is what the developer sees.</p></div>
+  <div class="note careful"><span class="k">Careful</span><p>Detection is a heuristic: a big drop in prompt tokens within one session. It cannot see the compaction itself, so server-side clearing (Lab 5), a manual trim or a branch rewind can look the same and count. The state file is rewritten on every call: fine for one developer, not for a team gateway. Only <code>query_source == main</code> calls count; the Claude Code adapter marks calls with an agent id header as sub-agents.</p></div>
+  <div class="note try"><span class="k">Explore</span><p>State: <code>$TOKEN_ECONOMICS_STATE_DIR/compaction_guard.json</code> (numbers and ids only). Try <code>policy set compaction_guard restart_at 1</code> and <code>drop_ratio 0.9</code> to make it twitchy.</p></div>
+</section>
+
+<!-- ============================================================ LAB 8 -->
+<section class="lab" id="lab-8">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 08 · feature #25</span><h2>cache_planner</h2>
+      <div class="tags"><span class="tag">5m or 1h</span><span class="tag">real-time gaps</span><span class="tag">frozen per session</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-8"> Done</label>
+  </div>
+  <p class="goal">Pick the cheaper of the 5-minute and 1-hour cache lifetimes for each prompt prefix from the gaps between its uses, and rewrite the TTL on the <code>cache_control</code> breakpoints the client already placed. It never adds a breakpoint.</p>
+  <ol class="steps">
+    <li><div>
+      <p>The planner needs <code>min_samples</code> measured gaps (default 10) between requests with the same prefix. Gaps are measured in real time, so to see it in under a minute, lower <code>min_samples</code> to 2 and send the same body every 3 seconds. The body asks for <code>ttl: "1h"</code> on its system block and its last message.</p>
+      <div class="code"><div class="term">T3</div><pre>resetpolicy
+uv run token-economics policy mode cache_planner enforced &gt; /dev/null
+uv run token-economics policy set cache_planner min_samples 2 | tail -n +3 | head -1
+mb $B/cp.json --cache-ttl 1h --tool-results 2 --tools 3</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>policy cleared
+| cache_planner | enforced | {"min_samples": 2} |
+wrote /Users/you/te-lab-p2/bodies/cp.json: 1,448 bytes</pre></div>
+    </div></li>
+    <li><div>
+      <p>Send it five times, 3 seconds apart, in one session. Request 1 has no gap and request 2 has one, so nothing changes yet. From request 3 on it has two gaps and costs both options: all gaps are short, a 1-hour write costs 2x input against 1.25x for 5 minutes and nothing is read back from the longer life, so <b>5m wins</b> and the client's <code>1h</code> becomes the default 5m (the <code>ttl</code> key is dropped).</p>
+      <div class="code"><div class="term">T3</div><pre>export SESSION=cp-1
+for i in 1 2 3 4 5; do
+  ccf $B/cp.json | tail -1
+  curl -s $FAKE/_lab/last | python3 -c 'import json,sys; b=json.load(sys.stdin)["body"]; print("  request", sys.argv[1], "system:", b["system"][0]["cache_control"], "| last message:", b["messages"][-1]["content"][-1].get("cache_control"))' $i
+  decisions
+  sleep 3
+done</pre></div>
+      <div class="expect"><div class="lbl">You should see (the gaps and p50 are real seconds, about 3)</div><pre>[HTTP 200]
+  request 1 system: {'type': 'ephemeral', 'ttl': '1h'} | last message: {'type': 'ephemeral', 'ttl': '1h'}
+(no new decisions)
+[HTTP 200]
+  request 2 system: {'type': 'ephemeral', 'ttl': '1h'} | last message: {'type': 'ephemeral', 'ttl': '1h'}
+(no new decisions)
+[HTTP 200]
+  request 3 system: {'type': 'ephemeral'} | last message: {'type': 'ephemeral'}
+{"feature": "cache_planner", "action": "rewritten", "mode": "enforced", "code": "rewrite", "session_id": "cp-1", "changes": ["cache ttl 1h-&gt;5m (n=2 gaps, p50 3s)"]}
+[HTTP 200]
+  request 4 system: {'type': 'ephemeral'} | last message: {'type': 'ephemeral'}
+{"feature": "cache_planner", "action": "rewritten", "mode": "enforced", "code": "rewrite", "session_id": "cp-1", "changes": ["cache ttl 1h-&gt;5m (n=3 gaps, p50 3s)"]}
+[HTTP 200]
+  request 5 system: {'type': 'ephemeral'} | last message: {'type': 'ephemeral'}
+{"feature": "cache_planner", "action": "rewritten", "mode": "enforced", "code": "rewrite", "session_id": "cp-1", "changes": ["cache ttl 1h-&gt;5m (n=4 gaps, p50 3s)"]}</pre></div>
+    </div></li>
+    <li><div>
+      <p>The state file keeps only a hash of the prefix, a timestamp and the gaps. It is written at most every 30 seconds (<code>persist_interval_s</code>), so wait, send one more request, and look. The gap you will see for it is the long one you just waited.</p>
+      <div class="code"><div class="term">T3</div><pre>sleep 31; ccf $B/cp.json | tail -1
+decisions
+python3 -m json.tool "$TOKEN_ECONOMICS_STATE_DIR/cache_planner.json"</pre></div>
+      <div class="expect"><div class="lbl">You should see (hash and times will differ)</div><pre>[HTTP 200]
+{"feature": "cache_planner", "action": "rewritten", "mode": "enforced", "code": "rewrite", "session_id": "cp-1", "changes": ["cache ttl 1h-&gt;5m (n=5 gaps, p50 3s)"]}
+{
+    "keys": {
+        "2b0b350a1bbe962db366a71bd846ecb1f6cfcb7cd4103d28273f365b5a452d0c": {
+            "last": 1795561106.943579,
+            "gaps": [
+                3.121263027191162,
+                3.1181070804595947,
+                3.1100571155548096,
+                3.0989937782287598,
+                34.13091206550598
+            ]
+        }
+    }
+}</pre></div>
+    </div></li>
+    <li><div>
+      <p>A new session with the same prefix follows the latest numbers at once (the choice is frozen per session, never flipped half way through one).</p>
+      <div class="code"><div class="term">T3</div><pre>SESSION=cp-2 ccf $B/cp.json | tail -1
+decisions</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>[HTTP 200]
+{"feature": "cache_planner", "action": "rewritten", "mode": "enforced", "code": "rewrite", "session_id": "cp-2", "changes": ["cache ttl 1h-&gt;5m (n=6 gaps, p50 3s)"]}</pre></div>
+    </div></li>
+  </ol>
+  <div class="note careful"><span class="k">Careful</span><p><b>What this lab cannot show.</b> The other direction (a client on 5m whose prefix is reused every 10 to 50 minutes is moved up to 1h) needs real gaps of many minutes, and the planner reads a real clock; there is no way to fake the time from outside. Its unit tests do it with an injected clock: <code>test_gaps_of_ten_to_fifty_minutes_move_a_5m_breakpoint_up_to_1h</code> and <code>test_very_long_gaps_leave_a_5m_request_as_sent</code> in <code>features/cache-planner/tests/unit/</code>. I did not run that direction live for this lab.</p></div>
+  <div class="note why"><span class="k">Why it matters</span><p>A 1-hour write costs 2x input, a 5-minute write 1.25x, a read about 0.1x. A prefix reused every 20 minutes pays a full rewrite every time on 5m but only one write on 1h; a prefix reused every 30 seconds should never pay for the longer life. The ratios come from the price book (Lab 1 in P0).</p></div>
+  <div class="note try"><span class="k">Explore</span><p><code>features/cache-planner/README.md</code> lists every key. The prefix is (model, tools, system) plus the caller and harness, so two developers with the same system prompt are judged separately. Not verified against the live API: that the planner's choice raises the hit rate, and that dropping <code>ttl</code> is accepted everywhere a <code>ttl: "5m"</code> would be.</p></div>
+</section>
+
+<!-- ============================================================ LAB 9 -->
+<section class="lab" id="lab-9">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 09 · feature #26</span><h2>cache_hit_monitor</h2>
+      <div class="tags"><span class="tag">observe only</span><span class="tag">miss reasons</span><span class="tag">alert</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-9"> Done</label>
+  </div>
+  <p class="goal">Watch the cache hit rate per caller and model, and explain misses. It never changes a request. Its outputs are three files: <code>cache_misses.jsonl</code>, <code>cache_monitor.json</code> and (when you ask for it) <code>alerts.jsonl</code>.</p>
+  <ol class="steps">
+    <li><div>
+      <p>Switch it on (advisory is enough: it only observes). Send four calls in one session, reporting usage with <code>--usage</code>: a 20,000-token cache <b>write</b>, then a <b>read</b> of it, then another write on the same model (the prefix changed), then a write on a <b>different model</b>.</p>
+      <div class="code"><div class="term">T3</div><pre>resetpolicy
+uv run token-economics policy mode cache_hit_monitor advisory &gt; /dev/null
+export W='{"input_tokens":100,"cache_creation_input_tokens":20000,"cache_read_input_tokens":0,"cache_creation":{"ephemeral_5m_input_tokens":20000,"ephemeral_1h_input_tokens":0}}'
+export H='{"input_tokens":100,"cache_creation_input_tokens":0,"cache_read_input_tokens":20000,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0}}'
+send() { mb $B/cm.json --model $1 --usage "$2" &gt; /dev/null; ccf $B/cm.json | tail -1; }
+export SESSION=cm-1
+send claude-opus-5-5 "$W"; send claude-opus-5-5 "$H"; send claude-opus-5-5 "$W"; send claude-sonnet-5-5 "$W"
+ledger response_id,model,fresh_input,cache_read,cache_write_5m | tail -4</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>policy cleared
+[HTTP 200]
+[HTTP 200]
+[HTTP 200]
+[HTTP 200]
+msg_lab_e07071bb2581  claude-opus-5-5         100          0           20000         
+msg_lab_77e5090a7f85  claude-opus-5-5         100          20000       0             
+msg_lab_587c9280abd1  claude-opus-5-5         100          0           20000         
+msg_lab_e8882c3d691b  claude-sonnet-5-5       100          0           20000         </pre></div>
+    </div></li>
+    <li><div>
+      <p>The misses. A miss is a call that is not the first in its session where the previous call's cached prompt, minus what this call read back, is at least 2,000 tokens and more than 5% of its prompt. The reason is <code>model_changed</code> if the model differs, <code>ttl_expired</code> if the gap exceeded the cache life, else <code>prefix_changed</code>. The read in call 2 is a hit and so is not listed.</p>
+      <div class="code"><div class="term">T3</div><pre>cat "$TOKEN_ECONOMICS_STATE_DIR/cache_misses.jsonl"</pre></div>
+      <div class="expect"><div class="lbl">You should see (ts will differ)</div><pre>{"ts": "2026-11-24T22:58:27.796488+00:00", "caller": "dhruv", "session_id": "cm-1", "model": "claude-opus-5-5", "reprocessed": 20100, "prompt_tokens": 20100, "gap_s": 0.1, "reason": "prefix_changed"}
+{"ts": "2026-11-24T22:58:27.917990+00:00", "caller": "dhruv", "session_id": "cm-1", "model": "claude-sonnet-5-5", "reprocessed": 20100, "prompt_tokens": 20100, "gap_s": 0.1, "reason": "model_changed"}</pre></div>
+    </div></li>
+    <li><div>
+      <p>The snapshot, per caller and model: <code>hit_rate = read / (read + write + fresh)</code>. It is written at most every 30 seconds, so wait for the next call to flush it.</p>
+      <div class="code"><div class="term">T3</div><pre>sleep 31; send claude-opus-5-5 "$H"
+python3 -m json.tool "$TOKEN_ECONOMICS_STATE_DIR/cache_monitor.json"</pre></div>
+      <div class="expect"><div class="lbl">You should see (updated will differ)</div><pre>[HTTP 200]
+{
+    "updated": "2026-11-24T22:58:59.095875+00:00",
+    "callers": {
+        "dhruv": {
+            "claude-opus-5-5": {
+                "calls": 4,
+                "read": 40000,
+                "write": 40000,
+                "fresh": 400,
+                "hit_rate": 0.4975,
+                "misses": 1
+            },
+            "claude-sonnet-5-5": {
+                "calls": 1,
+                "read": 0,
+                "write": 20000,
+                "fresh": 100,
+                "hit_rate": 0.0,
+                "misses": 1
+            }
+        }
+    }
+}</pre></div>
+    </div></li>
+    <li><div>
+      <p>An alert. Set <code>alert_below</code> to 0.6 and <code>min_calls</code> to 3, then send four cold writes in a new session. One record is appended to <code>alerts.jsonl</code> for the caller, once per UTC day: sending two more does not add a second.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics policy set cache_hit_monitor alert_below 0.6 &gt; /dev/null
+uv run token-economics policy set cache_hit_monitor min_calls 3 &gt; /dev/null
+export SESSION=cm-2
+for i in 1 2 3 4; do send claude-opus-5-5 "$W"; done; sleep 0.5
+cat "$TOKEN_ECONOMICS_STATE_DIR/alerts.jsonl"
+for i in 1 2; do send claude-opus-5-5 "$W"; done; sleep 0.5
+wc -l &lt; "$TOKEN_ECONOMICS_STATE_DIR/alerts.jsonl" | tr -d ' '</pre></div>
+      <div class="expect"><div class="lbl">You should see (ts will differ)</div><pre>[HTTP 200]
+[HTTP 200]
+[HTTP 200]
+[HTTP 200]
+{"ts": "2026-11-24T22:59:00.043172+00:00", "scope": "caller:dhruv", "window": "day", "period": "2026-11-24", "kind": "cache_hit_rate", "threshold": "0.6", "hit_rate": 0.0, "calls": 3}
+[HTTP 200]
+[HTTP 200]
+1</pre></div>
+    </div></li>
+  </ol>
+  <div class="note careful"><span class="k">Careful</span><p>Changing any setting reloads the feature, and its totals are held in memory only, so they restart at zero (that is why the alert above reports <code>"calls": 3</code>, not seven). <code>ttl_expired</code> needs a gap over 300 seconds (or 3600 once 1h was written) between two calls of the session, so this lab cannot show it quickly; <code>test_a_large_reprocess_after_a_long_gap_is_a_ttl_miss</code> covers it with a fake clock.</p></div>
+  <div class="note why"><span class="k">Why it matters</span><p>A falling hit rate is the first sign that something upstream broke the cache: a rewrite that is not deterministic, a changed system prompt, a model switch. The reason on each miss tells you where to look. Together with P1's budgets it uses the same <code>alerts.jsonl</code> file, so the same alert reader serves both.</p></div>
+  <div class="note try"><span class="k">Explore</span><p><code>features/cache-hit-monitor/README.md</code>. Combine it with Lab 8: enforce <code>cache_planner</code> and watch whether the hit rate moves.</p></div>
+</section>
+
+<!-- ============================================================ LAB 10 -->
+<section class="lab" id="lab-10">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 10 · feature #27</span><h2>rules_router</h2>
+      <div class="tags"><span class="tag">router rung 1</span><span class="tag">kept per session</span><span class="tag">order</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-10"> Done</label>
+  </div>
+  <p class="goal">Route a conversation to a model by rule at its start, and keep it there. A rule can match the harness, tenant, team, caller, query source, model and prompt size. The route is remembered for later turns, and a model the user chooses themselves stops the routing.</p>
+  <ol class="steps">
+    <li><div>
+      <p>Write one rule: <em>for dhruv, Opus is overkill, use Sonnet</em>. Rules are a list, which the CLI accepts as JSON.</p>
+      <div class="code"><div class="term">T3</div><pre>resetpolicy
+uv run token-economics policy mode rules_router enforced &gt; /dev/null
+uv run token-economics policy set rules_router rules '[{"when": {"caller": "dhruv", "model": "claude-opus-5-5"}, "model": "claude-sonnet-5-5", "reason": "lab: opus is overkill"}]' | tail -n +3 | head -1</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>policy cleared
+| rules_router | enforced | {"rules": [{"when": {"caller": "dhruv", "model": "claude-opus-5-5"}, "model": "claude-sonnet-5-5", "reason": "lab: opus is overkill"}]} |</pre></div>
+    </div></li>
+    <li><div>
+      <p>A conversation starts (<code>turns == 0</code>, no assistant message yet) on Opus, then continues. The client keeps sending <code>claude-opus-5-5</code> on every turn, and the gateway keeps routing it, because a flip back would break the prompt cache. Send turn 0, then turns with 2 and 4 tool results.</p>
+      <div class="code"><div class="term">T3</div><pre>export SESSION=rr-1
+mb $B/rr0.json &gt; /dev/null; mb $B/rr2.json --tool-results 2 &gt; /dev/null; mb $B/rr4.json --tool-results 4 &gt; /dev/null
+for f in rr0 rr2 rr4; do ccf $B/$f.json | tail -1; echo "$f: $(last | sed -n 1p)"; done
+decisions</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>[HTTP 200]
+rr0: model           claude-sonnet-5-5
+[HTTP 200]
+rr2: model           claude-sonnet-5-5
+[HTTP 200]
+rr4: model           claude-sonnet-5-5
+{"feature": "rules_router", "action": "rewritten", "mode": "enforced", "code": "rewrite", "session_id": "rr-1", "changes": ["model claude-opus-5-5-&gt;claude-sonnet-5-5 (rule 1)"]}
+{"feature": "rules_router", "action": "rewritten", "mode": "enforced", "code": "rewrite", "session_id": "rr-1", "changes": ["model claude-opus-5-5-&gt;claude-sonnet-5-5 (rule 1)"]}
+{"feature": "rules_router", "action": "rewritten", "mode": "enforced", "code": "rewrite", "session_id": "rr-1", "changes": ["model claude-opus-5-5-&gt;claude-sonnet-5-5 (rule 1)"]}</pre></div>
+    </div></li>
+    <li><div>
+      <p>Now the user picks their own model (Claude Code's <code>/model</code>): Haiku, which is neither the starting model nor the routed one. Routing stops for this conversation, and the state file records it. The ledger shows the model that actually ran: Sonnet for the routed turns, Haiku for the user's.</p>
+      <div class="code"><div class="term">T3</div><pre>mb $B/rr5.json --tool-results 5 --model claude-haiku-5-5 &gt; /dev/null
+ccf $B/rr5.json | tail -1; last | sed -n 1p; decisions
+ledger session_id,model,cost_estimate_usd | grep -E '^(session_id|---|rr-1)'
+cat "$TOKEN_ECONOMICS_STATE_DIR/rules_router.json"; echo</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>[HTTP 200]
+model           claude-haiku-5-5
+(no new decisions)
+session_id     model                   cost_estimate_usd
+-------------  ----------------------  -----------------
+rr-1           claude-sonnet-5-5       0.019724         
+rr-1           claude-sonnet-5-5       0.019724         
+rr-1           claude-sonnet-5-5       0.019724         
+rr-1           claude-haiku-5-5        0.0012362        
+{"version":1,"entries":{"rr-1||main":{"seen":1795561142.6575732,"v":{"orig":"claude-opus-5-5","routed":"claude-sonnet-5-5","rule":1,"stopped":true,"user_model":"claude-haiku-5-5"}}}}</pre></div>
+    </div></li>
+    <li><div>
+      <p>A conversation the gateway first sees <em>mid-way</em> (a body with turns already, in a session it has not seen) is not routed: only a start can pick a route.</p>
+      <div class="code"><div class="term">T3</div><pre>SESSION=rr-2 ccf $B/rr2.json | tail -1; last | sed -n 1p; decisions</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>[HTTP 200]
+model           claude-opus-5-5
+(no new decisions)</pre></div>
+    </div></li>
+  </ol>
+  <div class="note why"><span class="k">Why it matters</span><p>Sub-agents, titles and simple edits rarely need the biggest model, and the price book makes the difference concrete: Lab 12 prices a switch in dollars. Doing the choice once per conversation, at its start, avoids the cache loss of switching mid-flight.</p></div>
+  <div class="note careful"><span class="k">Careful</span><p><b>Order.</b> Put <code>rules_router</code> before <code>sticky_model</code> in <code>order</code>, so the pin is the routed model (Lab 11 shows what goes wrong otherwise). A rule whose target has no price row is not applied (an unpriced model would escape budgets). A malformed rule or an unknown <code>when</code> key makes only that rule inert; later rule numbers do not shift. Requests with no session id are never routed.</p></div>
+  <div class="note try"><span class="k">Explore</span><p><code>features/rules-router/README.md</code> has every <code>when</code> key. Add <code>"min_est_input_tokens": 20000</code> to a rule and send <code>mb --tool-results 1 --result-chars 90000</code> as the first turn. Not verified against a live Claude Code session: the assumption that a client keeps sending its original model on every turn is checked by unit tests only.</p></div>
+</section>
+
+<!-- ============================================================ LAB 11 -->
+<section class="lab" id="lab-11">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 11 · feature #28</span><h2>sticky_model</h2>
+      <div class="tags"><span class="tag">one model per session</span><span class="tag">order</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-11"> Done</label>
+  </div>
+  <p class="goal">Pin the first model of a conversation and undo a mid-session change, because a model switch loses the cache.</p>
+  <ol class="steps">
+    <li><div>
+      <p>Enforce it (it has no settings). Start a session on Opus, then send a later turn that names Haiku. The gateway sends Opus.</p>
+      <div class="code"><div class="term">T3</div><pre>resetpolicy
+uv run token-economics policy mode sticky_model enforced &gt; /dev/null
+export SESSION=st-1
+mb $B/st0.json &gt; /dev/null; mb $B/st3.json --tool-results 3 --model claude-haiku-5-5 &gt; /dev/null
+ccf $B/st0.json | tail -1; last | sed -n 1p
+ccf $B/st3.json | tail -1; last | sed -n 1p
+decisions
+cat "$TOKEN_ECONOMICS_STATE_DIR/sticky_model.json"; echo</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>policy cleared
+[HTTP 200]
+model           claude-opus-5-5
+[HTTP 200]
+model           claude-opus-5-5
+{"feature": "sticky_model", "action": "rewritten", "mode": "enforced", "code": "rewrite", "session_id": "st-1", "changes": ["model claude-haiku-5-5-&gt;claude-opus-5-5 (pinned for session)"]}
+{"version":1,"entries":{"st-1||main":{"seen":1795561143.38308,"v":{"model":"claude-opus-5-5"}}}}</pre></div>
+    </div></li>
+    <li><div>
+      <p>In advisory mode the change is only logged.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics policy mode sticky_model advisory &gt; /dev/null
+ccf $B/st3.json | tail -1; last | sed -n 1p; decisions</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>[HTTP 200]
+model           claude-haiku-5-5
+{"feature": "sticky_model", "action": "would_rewrite", "mode": "advisory", "code": "rewrite", "session_id": "st-1", "changes": ["model claude-haiku-5-5-&gt;claude-opus-5-5 (pinned for session)"]}</pre></div>
+    </div></li>
+    <li><div>
+      <p><b>With the right order.</b> Put <code>rules_router</code> first. The pin is then the routed model: Sonnet. Even the user's own Haiku is put back to Sonnet. Note that <code>rules_router</code> has stopped routing (Lab 10), but <code>sticky_model</code> still undoes the choice, which is its job.</p>
+      <div class="code"><div class="term">T3</div><pre>cat &gt; "$TOKEN_ECONOMICS_STATE_DIR/policy.json" &lt;&lt;'EOF'
+{
+  "order": ["rules_router", "sticky_model"],
+  "features": {
+    "rules_router": {"mode": "enforced",
+      "rules": [{"when": {"model": "claude-opus-5-5"}, "model": "claude-sonnet-5-5", "reason": "lab"}]},
+    "sticky_model": {"mode": "enforced"}
+  }
+}
+EOF
+export SESSION=st-2
+mb $B/st3o.json --tool-results 3 &gt; /dev/null
+ccf $B/st0.json | tail -1; last | sed -n 1p
+ccf $B/st3o.json | tail -1; last | sed -n 1p
+ccf $B/st3.json | tail -1; last | sed -n 1p
+decisions
+curl -s $GW/_te/health | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["policy"], d["policy_problems"])'</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>[HTTP 200]
+model           claude-sonnet-5-5
+[HTTP 200]
+model           claude-sonnet-5-5
+[HTTP 200]
+model           claude-sonnet-5-5
+{"feature": "rules_router", "action": "rewritten", "mode": "enforced", "code": "rewrite", "session_id": "st-2", "changes": ["model claude-opus-5-5-&gt;claude-sonnet-5-5 (rule 1)"]}
+{"feature": "rules_router", "action": "rewritten", "mode": "enforced", "code": "rewrite", "session_id": "st-2", "changes": ["model claude-opus-5-5-&gt;claude-sonnet-5-5 (rule 1)"]}
+{"feature": "sticky_model", "action": "rewritten", "mode": "enforced", "code": "rewrite", "session_id": "st-2", "changes": ["model claude-haiku-5-5-&gt;claude-sonnet-5-5 (pinned for session)"]}
+{'rules_router': 'enforced', 'sticky_model': 'enforced'} []</pre></div>
+    </div></li>
+    <li><div>
+      <p><b>With the wrong order.</b> Put <code>sticky_model</code> first. It pins the model the client sent (Opus), then <code>rules_router</code> changes it. When the user picks Haiku, it goes Haiku, then back to Opus (the pin), then to Sonnet (the route): two rewrites for one request, and the pin does not hold the routed model.</p>
+      <div class="code"><div class="term">T3</div><pre>cat &gt; "$TOKEN_ECONOMICS_STATE_DIR/policy.json" &lt;&lt;'EOF'
+{"order": ["sticky_model", "rules_router"],
+ "features": {"rules_router": {"mode": "enforced", "rules": [{"when": {"model": "claude-opus-5-5"}, "model": "claude-sonnet-5-5"}]},
+              "sticky_model": {"mode": "enforced"}}}
+EOF
+export SESSION=wo-1
+ccf $B/st0.json | tail -1; last | sed -n 1p
+ccf $B/st3.json | tail -1; last | sed -n 1p
+decisions</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>[HTTP 200]
+model           claude-sonnet-5-5
+[HTTP 200]
+model           claude-sonnet-5-5
+{"feature": "rules_router", "action": "rewritten", "mode": "enforced", "code": "rewrite", "session_id": "wo-1", "changes": ["model claude-opus-5-5-&gt;claude-sonnet-5-5 (rule 1)"]}
+{"feature": "sticky_model", "action": "rewritten", "mode": "enforced", "code": "rewrite", "session_id": "wo-1", "changes": ["model claude-haiku-5-5-&gt;claude-opus-5-5 (pinned for session)"]}
+{"feature": "rules_router", "action": "rewritten", "mode": "enforced", "code": "rewrite", "session_id": "wo-1", "changes": ["model claude-opus-5-5-&gt;claude-sonnet-5-5 (rule 1)"]}</pre></div>
+    </div></li>
+  </ol>
+  <div class="note why"><span class="k">Why it matters</span><p>A mid-session model change rewrites the whole cached prefix on the new model: the next turn pays for the entire history as a cache write. One model per session is the simplest way to rule out the accident.</p></div>
+  <div class="note careful"><span class="k">Careful</span><p>Do <b>not</b> enable <code>sticky_model</code> together with <code>switch_pricer</code> (Lab 12 shows the clash). A user's deliberate <code>/model</code> switch is undone too; that is the point. Auxiliary requests (title generation on a small model) are ignored and never pinned, and a request at <code>turns == 0</code> starts a new pin. Pins survive a gateway restart through <code>sticky_model.json</code>.</p></div>
+  <div class="note try"><span class="k">Explore</span><p><code>features/sticky-model/README.md</code>. Tests: <code>test_first_model_is_pinned_and_a_later_change_is_undone</code>, <code>test_pin_survives_a_restart</code>.</p></div>
+</section>
+
+<!-- ============================================================ LAB 12 -->
+<section class="lab" id="lab-12">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 12 · feature #29</span><h2>switch_pricer</h2>
+      <div class="tags"><span class="tag">priced switch</span><span class="tag">switch_pricer.jsonl</span><span class="tag warn">never with sticky_model</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-12"> Done</label>
+  </div>
+  <p class="goal">Allow a mid-session model switch only when the saving over the expected remaining turns beats the cost of rewriting the cache. Every decision, with its numbers, goes to <code>switch_pricer.jsonl</code>.</p>
+  <ol class="steps">
+    <li><div>
+      <p>Enforce it. A conversation starts on Opus, then sends a big prompt (about 30,000 tokens) that names Sonnet. The default expectation is 10 remaining turns.</p>
+      <div class="code"><div class="term">T3</div><pre>resetpolicy
+uv run token-economics policy mode switch_pricer enforced &gt; /dev/null
+mb $B/sp0.json &gt; /dev/null
+mb $B/sp_opus.json --tool-results 3 --result-chars 30000 &gt; /dev/null
+mb $B/sp_sonnet.json --tool-results 3 --result-chars 30000 --model claude-sonnet-5-5 &gt; /dev/null
+export SESSION=sp-1
+ccf $B/sp0.json | tail -1; ccf $B/sp_opus.json | tail -1; ccf $B/sp_sonnet.json | tail -1
+last | sed -n 1p
+decisions</pre></div>
+      <div class="expect"><div class="lbl">You should see (ts will differ)</div><pre>policy cleared
+[HTTP 200]
+[HTTP 200]
+[HTTP 200]
+model           claude-sonnet-5-5
+(no new decisions)</pre></div>
+    </div></li>
+    <li><div>
+      <p>The switch was <b>allowed</b>, so the provider received Sonnet and nothing was rewritten (hence no <code>decisions.jsonl</code> line). The proof is the record in <code>switch_pricer.jsonl</code>, one JSON object per line.</p>
+      <div class="code"><div class="term">T3</div><pre>tail -1 "$TOKEN_ECONOMICS_STATE_DIR/switch_pricer.jsonl" | python3 -m json.tool</pre></div>
+      <div class="expect"><div class="lbl">You should see (ts will differ)</div><pre>{
+    "ts": "2026-11-24T22:59:05.116801+00:00",
+    "session_id": "sp-1",
+    "agent": "",
+    "query_source": "main",
+    "from": "claude-opus-5-5",
+    "to": "claude-sonnet-5-5",
+    "est_input_tokens": 31189,
+    "saving_per_turn_usd": "0.0231",
+    "saving_usd": "0.2312",
+    "cost_usd": "0.0717",
+    "remaining_turns": 10,
+    "verdict": "allowed"
+}</pre></div>
+    </div></li>
+    <li><div>
+      <p>Check the arithmetic with the Opus 5.5 and Sonnet 5.5 rows of the price book (USD per million tokens).</p>
+<div class="math">cache rewrite    = 31,189 tokens × (Sonnet 5m write $2.50 − Opus read $0.20) ÷ 1,000,000     = $0.0717
+saving per turn = 31,189 × (Opus read $0.20 − Sonnet read $0.10) ÷ 1,000,000
+                + 2,000 output tokens × (Opus $20 − Sonnet $10) ÷ 1,000,000   = $0.0031 + $0.0200 = <span class="total">$0.0231</span>
+10 remaining turns: 10 × 0.0231 = 0.2312  &gt;  0.0717   → allowed
+ 2 remaining turns:  2 × 0.0231 = 0.0462  ≤  0.0717   → reverted</div>
+    </div></li>
+    <li><div>
+      <p>Now lower the expectation to <b>2 remaining turns</b>. The saving no longer covers the cache rewrite, so the switch is reverted: the provider receives Opus and the note carries both numbers.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics policy set switch_pricer expected_remaining_turns 2 &gt; /dev/null
+export SESSION=sp-2
+ccf $B/sp0.json | tail -1; ccf $B/sp_opus.json | tail -1; ccf $B/sp_sonnet.json | tail -1
+last | sed -n 1p
+decisions
+tail -1 "$TOKEN_ECONOMICS_STATE_DIR/switch_pricer.jsonl" | python3 -m json.tool | grep -E 'verdict|saving|cost_usd|remaining'</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>[HTTP 200]
+[HTTP 200]
+[HTTP 200]
+model           claude-opus-5-5
+{"feature": "switch_pricer", "action": "rewritten", "mode": "enforced", "code": "rewrite", "session_id": "sp-2", "changes": ["model claude-sonnet-5-5-&gt;claude-opus-5-5 (switch reverted: saving $0.0462 over 2 turns &lt;= cache rewrite $0.0717)"]}
+    "saving_per_turn_usd": "0.0231",
+    "saving_usd": "0.0462",
+    "cost_usd": "0.0717",
+    "remaining_turns": 2,
+    "verdict": "reverted"</pre></div>
+    </div></li>
+    <li><div>
+      <p>A reverted switch is repeated by the client every turn, so it is priced and logged again each turn.</p>
+      <div class="code"><div class="term">T3</div><pre>wc -l &lt; "$TOKEN_ECONOMICS_STATE_DIR/switch_pricer.jsonl" | tr -d ' '
+ccf $B/sp_sonnet.json | tail -1
+wc -l &lt; "$TOKEN_ECONOMICS_STATE_DIR/switch_pricer.jsonl" | tr -d ' '</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>2
+[HTTP 200]
+3</pre></div>
+    </div></li>
+    <li><div>
+      <p><b>The conflict with sticky_model.</b> Enable both, with <code>sticky_model</code> first, and the pricer never even sees the switch: nothing is logged in <code>switch_pricer.jsonl</code>. Reverse the order and the pricer logs <code>allowed</code> (a saving of $0.23 over 10 turns) while <code>sticky_model</code> reverts the same switch anyway. Either way the two disagree.</p>
+      <div class="code"><div class="term">T3</div><pre>decisions &gt; /dev/null
+for ord in '["sticky_model","switch_pricer"]' '["switch_pricer","sticky_model"]'; do
+  echo "{\"order\": $ord, \"features\": {\"sticky_model\": {\"mode\": \"enforced\"}, \"switch_pricer\": {\"mode\": \"enforced\", \"expected_remaining_turns\": 10}}}" &gt; "$TOKEN_ECONOMICS_STATE_DIR/policy.json"
+  export SESSION=both-$RANDOM; N=$(wc -l &lt; "$TOKEN_ECONOMICS_STATE_DIR/switch_pricer.jsonl")
+  echo "order $ord"; ccf $B/sp0.json | tail -1; ccf $B/sp_sonnet.json | tail -1; last | sed -n 1p
+  decisions
+  echo "new switch_pricer.jsonl lines: $(( $(wc -l &lt; "$TOKEN_ECONOMICS_STATE_DIR/switch_pricer.jsonl") - N ))"
+done</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>order ["sticky_model","switch_pricer"]
+[HTTP 200]
+[HTTP 200]
+model           claude-opus-5-5
+{"feature": "sticky_model", "action": "rewritten", "mode": "enforced", "code": "rewrite", "session_id": "both-6423", "changes": ["model claude-sonnet-5-5-&gt;claude-opus-5-5 (pinned for session)"]}
+new switch_pricer.jsonl lines: 0
+order ["switch_pricer","sticky_model"]
+[HTTP 200]
+[HTTP 200]
+model           claude-opus-5-5
+{"feature": "sticky_model", "action": "rewritten", "mode": "enforced", "code": "rewrite", "session_id": "both-17821", "changes": ["model claude-sonnet-5-5-&gt;claude-opus-5-5 (pinned for session)"]}
+new switch_pricer.jsonl lines: 1</pre></div>
+    </div></li>
+  </ol>
+  <div class="note why"><span class="k">Why it matters</span><p>This answers the question Lab 10 and 11 leave open: when is a switch worth it? The switch turn pays the incoming model's cache-write price for the whole prompt instead of reading the old model's cache; the saving comes back as a lower read price and a lower output price on every later turn.</p></div>
+  <div class="note careful"><span class="k">Careful</span><p><code>est_input_tokens</code> is an upper estimate from the body size (<code>len(body) // 3</code>), so the cost side is pessimistic and some switches that would pay off are reverted. The cache rewrite assumes the 5-minute write rate and a fully cold cache at the incoming model. No price row for either model means the switch is left alone and logged <code>unpriced</code>. Never enable it with <code>sticky_model</code>.</p></div>
+  <div class="note try"><span class="k">Explore</span><p><code>features/switch-pricer/README.md</code>. Change <code>expected_output_tokens</code> (default 2000) and watch the saving per turn move. Tests: <code>test_switch_that_does_not_pay_back_is_reverted_with_both_numbers</code> and <code>test_switch_that_pays_back_is_allowed_and_becomes_the_new_baseline</code>.</p></div>
+</section>
+
+<!-- ============================================================ LAB 13 -->
+<section class="lab" id="lab-13">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 13 · feature #30</span><h2>The eval harness</h2>
+      <div class="tags"><span class="tag">selftest</span><span class="tag">paired bootstrap</span><span class="tag">no real model</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-13"> Done</label>
+  </div>
+  <p class="goal">No optimisation ships unless a paired run shows cost per successful task (CPS) down with the success bound held. The harness that decides this runs real <code>claude</code> sessions through one gateway per arm, which costs real money, so this lab does <b>not</b> run <code>eval run</code>. It runs the self-test, reads the spec files and re-analyses a result folder built from synthetic numbers, to teach you to read the verdicts.</p>
+  <ol class="steps">
+    <li><div>
+      <p>Run the self-test. It draws two identical arms (80 tasks x 3 seeds of random numbers, no model) and checks that the analysis does <em>not</em> report a win.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run token-economics eval selftest</pre></div>
+      <div class="expect"><div class="lbl">You should see (deterministic: seed 0 always gives these numbers)</div><pre>selftest-noop: baseline baseline, bound 5.0 pp, alpha 0.05
+
+| arm | attempts | success | total cost | CPS | failed-run waste | errors |
+|---|---|---|---|---|---|---|
+| baseline | 240 | 63.7% | $328.1295 | $2.1446 | 33.9% | 0 |
+| candidate | 240 | 59.2% | $333.5410 | $2.3489 | 44.5% | 0 |
+
+| candidate | CPS ratio (CI) | success diff pp (CI) | adjusted p | verdict |
+|---|---|---|---|---|
+| candidate | 1.095 (0.937 to 1.276) | -4.6 (-12.9 to +3.8) | 0.8821 | fails_success_bound: lower end of the success difference is -12.9 pp, worse than -5.0 pp |
+
+no-op self-test: PASSED (fails_success_bound: lower end of the success difference is -12.9 pp, worse than -5.0 pp)</pre></div>
+    </div></li>
+    <li><div>
+      <p>Read it like this. The arms are the same by construction, so the true ratio is 1. The CPS ratio's interval (0.937 to 1.276) covers 1: no cost difference. The success difference's interval is wide (-12.9 to +3.8 points) because 240 attempts per arm is not many: wider than the 5-point bound, so the verdict is <code>fails_success_bound</code> rather than <code>no_win</code>. Both mean <em>do not ship</em>. The self-test passes because it must not report <code>win</code>.</p>
+<div class="tbl"><table>
+<tr><th>Verdict</th><th>When</th><th>Ships?</th></tr>
+<tr><td><code>win</code></td><td>CPS ratio interval wholly below 1, success non-inferior within the preregistered bound, and Holm-adjusted p below alpha</td><td>yes</td></tr>
+<tr><td><code>fails_success_bound</code></td><td>The lower end of the success difference is worse than minus the bound: success was not shown to hold</td><td>no, stays off</td></tr>
+<tr><td><code>no_win</code></td><td>Everything else, including too few successes to estimate</td><td>no, stays off</td></tr>
+</table></div>
+    </div></li>
+    <li><div>
+      <p>The spec is the preregistration. Open the example no-op spec and its task file. Two arms with the same empty policy, three seeds, a 5-point success bound and the default 330-second spacing between arms (longer than the 5-minute cache TTL, so one arm cannot read the other's cache).</p>
+      <div class="code"><div class="term">T3</div><pre>cat evals/runs/example-noop.json
+python3 -c 'import json; t=json.load(open("evals/tasks/example.json"))["tasks"]; [print(x["id"], x["tags"], "|", x["verify"]) for x in t]'</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>{
+  "name": "example-noop",
+  "tasks": "evals/tasks/example.json",
+  "subset": null,
+  "baseline": "baseline",
+  "arms": {
+    "baseline": {"policy": {}},
+    "identical": {"policy": {}}
+  },
+  "seeds": 3,
+  "bound": {"success_pp": 5},
+  "alpha": 0.05,
+  "harness": "claude_code",
+  "isolation": "spacing",
+  "spacing_s": 330,
+  "n_boot": 10000,
+  "timeout_s": 1800,
+  "cluster": "task"
+}
+toy-add ['lite'] | python -m pytest -q test_toy.py::test_add
+toy-clamp ['lite'] | python -m pytest -q test_toy.py::test_clamp
+toy-slugify ['hard'] | python -m pytest -q test_toy.py::test_slugify</pre></div>
+    </div></li>
+    <li><div>
+      <p><code>eval run evals/runs/example-noop.json</code> would now start a gateway per arm, check each task out into a fresh workspace, run <code>claude</code> on it, run the <code>verify</code> command (exit 0 is success) and price the attempt from the arm's ledger. <b>Do not run it here.</b> It refuses a spec git does not track or that has uncommitted changes (<code>--allow-dirty</code> overrides, marking the result "not preregistered"). Its output folder is described in <code>evals/README.md</code>.</p>
+    </div></li>
+    <li><div>
+      <p>You can still exercise the <b>report</b> command. <code>eval report</code> re-analyses a folder holding <code>spec.json</code> and <code>attempts.jsonl</code>. The helper <code>synthetic_result.py</code> writes one from the same synthetic attempts the self-test uses. These are random numbers, not a model run.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run python docs/labs/p2/synthetic_result.py $(dirname $TOKEN_ECONOMICS_STATE_DIR)/eval-demo
+head -c 330 $(dirname $TOKEN_ECONOMICS_STATE_DIR)/eval-demo/attempts.jsonl; echo
+uv run token-economics eval report $(dirname $TOKEN_ECONOMICS_STATE_DIR)/eval-demo | tail -4</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>wrote 480 synthetic attempts to /Users/you/te-lab-p2/eval-demo
+{"task_id":"task-000","arm":"baseline","seed":0,"success":true,"cost_usd":"1.2267","repo":"","calls":0,"buckets":{"fresh_input":0,"cache_read":0,"cache_write_5m":0,"cache_write_1h":0,"output":0},"duration_s":0.0,"session_id":"","fired":[],"error":""}
+{"task_id":"task-000","arm":"baseline","seed":1,"success":true,"cost_usd":"1.95
+
+| candidate | CPS ratio (CI) | success diff pp (CI) | adjusted p | verdict |
+|---|---|---|---|---|
+| candidate | 1.095 (0.937 to 1.276) | -4.6 (-12.9 to +3.8) | 0.8821 | fails_success_bound: lower end of the success difference is -12.9 pp, worse than -5.0 pp |</pre></div>
+    </div></li>
+    <li><div>
+      <p>Change one thing: the preregistered bound. Widening it from 5 to 15 points moves the verdict from <code>fails_success_bound</code> to <code>no_win</code>: the same data, but now "success was not shown to be worse than 15 points". Still no win, because the CPS interval (upper end 1.276) is not below 1. This is why the spec is committed <em>before</em> the run.</p>
+      <div class="code"><div class="term">T3</div><pre>D=$(dirname $TOKEN_ECONOMICS_STATE_DIR); mkdir -p $D/eval-demo15; cp $D/eval-demo/attempts.jsonl $D/eval-demo15/
+sed 's/"success_pp": 5/"success_pp": 15/' $D/eval-demo/spec.json &gt; $D/eval-demo15/spec.json
+uv run token-economics eval report $D/eval-demo15 | tail -3
+for s in 1 2 3; do uv run token-economics eval selftest --seed $s | tail -1; done</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>| candidate | CPS ratio (CI) | success diff pp (CI) | adjusted p | verdict |
+|---|---|---|---|---|
+| candidate | 1.095 (0.937 to 1.276) | -4.6 (-12.9 to +3.8) | 0.8821 | no_win: ratio 1.095 (CI 0.937 to 1.276): CI upper end 1.276 is not below 1 |
+no-op self-test: PASSED (fails_success_bound: lower end of the success difference is -10.0 pp, worse than -5.0 pp)
+no-op self-test: PASSED (fails_success_bound: lower end of the success difference is -7.9 pp, worse than -5.0 pp)
+no-op self-test: PASSED (fails_success_bound: lower end of the success difference is -10.4 pp, worse than -5.0 pp)</pre></div>
+    </div></li>
+  </ol>
+  <div class="note why"><span class="k">Why it matters</span><p>The plan's rule is that an optimisation which fails stays off, and that counts as a pass. The harness is the machinery for saying so honestly: paired task-clustered bootstrap on CPS, non-inferiority on success with a preregistered bound, Holm correction across arms, and a no-op self-test so you know the analysis does not invent wins.</p></div>
+  <div class="note careful"><span class="k">Careful</span><p>Do not run <code>token-economics eval run</code> in this lab: it needs a real <code>claude</code> and a real provider, and spends money. Also read <code>docs/P2-STATUS.md</code>: <b>no optimisation has a paired result yet</b>, because there is no real task set. With 80 tasks x 3 seeds the success interval is about +/-8 points, wider than a 5-point bound, so size the bound and the task count on a pilot first.</p></div>
+  <div class="note try"><span class="k">Explore</span><p>Files: <code>evals/README.md</code> (layout, isolation, verdicts), <code>evals/runs/example-noop.json</code>, <code>evals/tasks/example.json</code>, <code>evals/fixtures/toy-repo/</code>, <code>services/eval/</code> (runner), <code>modules/stats/</code> (statistics). Rows that do not win are listed in <code>docs/evals/OFF.md</code>.</p></div>
+</section>
+
+<!-- ============================================================ LAB 14 -->
+<section class="lab" id="lab-14">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 14 · feature #31</span><h2>Shadow runs</h2>
+      <div class="tags"><span class="tag">mirrored traffic</span><span class="tag">write isolation</span><span class="tag">per-call, not task</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-14"> Done</label>
+  </div>
+  <p class="goal">Mirror a sampled share of live requests through a <em>candidate</em> policy into a separate ledger, and compare cost and errors against what really happened. The client only ever gets the real answer; the shadow response is thrown away.</p>
+  <ol class="steps">
+    <li><div>
+      <p>Switch shadow sampling on: a share of 1.0 (every session, so the lab is quick), a daily cap, and a candidate policy that enforces <code>max_tokens</code>. The main policy stays empty, so the live traffic is untouched. Both files are re-read when they change.</p>
+      <div class="code"><div class="term">T3</div><pre>resetpolicy
+mkdir -p "$TOKEN_ECONOMICS_STATE_DIR/shadow"
+cat &gt; "$TOKEN_ECONOMICS_STATE_DIR/shadow/shadow.json" &lt;&lt;'EOF'
+{"enabled": true, "share": 1.0, "max_usd_per_day": "1.00"}
+EOF
+cat &gt; "$TOKEN_ECONOMICS_STATE_DIR/shadow/policy.json" &lt;&lt;'EOF'
+{"features": {"max_tokens": {"mode": "enforced", "default": 4096}}}
+EOF
+ls "$TOKEN_ECONOMICS_STATE_DIR/shadow"</pre></div>
+      <div class="expect"><div class="lbl">You should see (more files appear once requests are mirrored)</div><pre>policy cleared
+ledger.sqlite
+ledger.sqlite-shm
+ledger.sqlite-wal
+policy.json
+shadow.json</pre></div>
+    </div></li>
+    <li><div>
+      <p>Send one request. The client gets one answer and one HTTP 200. Look at T1: the fake provider received <b>two</b> requests for it, the real one and the mirror.</p>
+      <div class="code"><div class="term">T3</div><pre>export SESSION=sh-1
+mb $B/sh.json --message-id msg_shadow_1
+ccf $B/sh.json | tail -1</pre></div>
+      <div class="expect"><div class="lbl">You should see in T1 (two lines for one request)</div><pre>fake provider: POST /v1/messages scenario=json id=msg_shadow_1
+fake provider: POST /v1/messages scenario=json id=msg_shadow_1</pre></div>
+    </div></li>
+    <li><div>
+      <p>The pairs file has one line from each side for the same <code>request_id</code>: metadata only (ids, model, status, cost, bucket totals).</p>
+      <div class="code"><div class="term">T3</div><pre>python3 - &lt;&lt;'EOF'
+import json, os
+for line in open(os.environ["TOKEN_ECONOMICS_STATE_DIR"] + "/shadow/pairs.jsonl"):
+    d = json.loads(line)
+    print(d["side"].ljust(8), d["request_id"][:8], d["status"], d["model"], d["cost_usd"], d["buckets"])
+EOF</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>primary  f3de5da9 200 claude-opus-5-5 0.039448 {'fresh_input': 12, 'cache_read': 50000, 'cache_write': 3000, 'output': 420}
+shadow   f3de5da9 200 claude-opus-5-5 0.039448 {'fresh_input': 12, 'cache_read': 50000, 'cache_write': 3000, 'output': 420}</pre></div>
+    </div></li>
+    <li><div>
+      <p>Compare the two ledgers. The shadow row lives in its own SQLite file, so no budget and no real report ever sees it.</p>
+      <div class="code"><div class="term">T3</div><pre>echo main; sqlite3 -header -column $TOKEN_ECONOMICS_STATE_DIR/ledger.sqlite "select response_id,session_id,model,cost_estimate_usd from ledger order by ts desc limit 1"
+echo shadow; sqlite3 -header -column $TOKEN_ECONOMICS_STATE_DIR/shadow/ledger.sqlite "select response_id,session_id,model,cost_estimate_usd from ledger"</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>main
+response_id   session_id  model            cost_estimate_usd
+------------  ----------  ---------------  -----------------
+msg_shadow_1  sh-1        claude-opus-5-5  0.039448         
+shadow
+response_id   session_id  model            cost_estimate_usd
+------------  ----------  ---------------  -----------------
+msg_shadow_1  sh-1        claude-opus-5-5  0.039448         </pre></div>
+    </div></li>
+    <li><div>
+      <p>Send two more, then ask for the report. <code>max_tokens</code> does not change what the fake reports as used, so the candidate costs the same: ratio 1 and no status mismatches.</p>
+      <div class="code"><div class="term">T3</div><pre>for i in 2 3; do mb $B/sh.json --message-id msg_shadow_$i &gt; /dev/null; ccf $B/sh.json | tail -1; done; sleep 1
+uv run token-economics shadow report</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>[HTTP 200]
+[HTTP 200]
+{
+  "enabled": true,
+  "share": 1.0,
+  "pairs": 3,
+  "unmatched": {
+    "primary": 0,
+    "shadow": 0
+  },
+  "primary": {
+    "requests": 3,
+    "total_cost_usd": "0.118344",
+    "cost_by_model": {
+      "claude-opus-5-5": "0.118344"
+    },
+    "median_cost_usd": "0.039448",
+    "p95_cost_usd": "0.039448"
+  },
+  "shadow": {
+    "requests": 3,
+    "total_cost_usd": "0.118344",
+    "cost_by_model": {
+      "claude-opus-5-5": "0.118344"
+    },
+    "median_cost_usd": "0.039448",
+    "p95_cost_usd": "0.039448"
+  },
+  "matched_primary_cost_usd": "0.118344",
+  "matched_shadow_cost_usd": "0.118344",
+  "cost_ratio_shadow_over_primary": "1",
+  "ratio_pairs": 3,
+  "status_mismatches": 0,
+  "status_mismatch_request_ids": [],
+  "spend_today_usd": "0.118344",
+  "max_usd_per_day": "1.00"
+}</pre></div>
+    </div></li>
+    <li><div>
+      <p>Change the candidate to something that <em>does</em> change cost: route Opus to Sonnet. Send three more. The shadow ledger now holds Sonnet rows at about half the cost, and the report's ratio over all matched pairs falls below 1.</p>
+      <div class="code"><div class="term">T3</div><pre>cat &gt; "$TOKEN_ECONOMICS_STATE_DIR/shadow/policy.json" &lt;&lt;'EOF'
+{"features": {"rules_router": {"mode": "enforced",
+  "rules": [{"when": {"model": "claude-opus-5-5"}, "model": "claude-sonnet-5-5"}]}}}
+EOF
+for i in 11 12 13; do mb $B/sh.json --message-id msg_shadow_$i &gt; /dev/null; ccf $B/sh.json | tail -1; done; sleep 1
+sqlite3 -header -column $TOKEN_ECONOMICS_STATE_DIR/shadow/ledger.sqlite "select response_id,model,cost_estimate_usd from ledger order by ts desc limit 3"
+sqlite3 -header -column $TOKEN_ECONOMICS_STATE_DIR/ledger.sqlite "select response_id,model,cost_estimate_usd from ledger order by ts desc limit 3"
+uv run token-economics shadow report | python3 -c 'import json,sys; r=json.load(sys.stdin); print("pairs  ", r["pairs"]); print("primary", r["primary"]["cost_by_model"]); print("shadow ", r["shadow"]["cost_by_model"]); print("ratio  ", r["cost_ratio_shadow_over_primary"])'</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>[HTTP 200]
+[HTTP 200]
+[HTTP 200]
+response_id    model              cost_estimate_usd
+-------------  -----------------  -----------------
+msg_shadow_13  claude-sonnet-5-5  0.019724         
+msg_shadow_12  claude-sonnet-5-5  0.019724         
+msg_shadow_11  claude-sonnet-5-5  0.019724         
+response_id    model            cost_estimate_usd
+-------------  ---------------  -----------------
+msg_shadow_13  claude-opus-5-5  0.039448         
+msg_shadow_12  claude-opus-5-5  0.039448         
+msg_shadow_11  claude-opus-5-5  0.039448         
+pairs   6
+primary {'claude-opus-5-5': '0.236688'}
+shadow  {'claude-opus-5-5': '0.118344', 'claude-sonnet-5-5': '0.059172'}
+ratio   0.75</pre></div>
+    </div></li>
+    <li><div>
+      <p>The cap. Shadow roughly doubles spend for the sampled share, so sampling stops for the rest of the UTC day once shadow spend reaches <code>max_usd_per_day</code>. Set it below what you have already spent and send two requests: the fake in T1 receives only the real one each time.</p>
+      <div class="code"><div class="term">T3</div><pre>cat &gt; "$TOKEN_ECONOMICS_STATE_DIR/shadow/shadow.json" &lt;&lt;'EOF'
+{"enabled": true, "share": 1.0, "max_usd_per_day": "0.15"}
+EOF
+for i in 21 22; do mb $B/sh.json --message-id msg_shadow_$i &gt; /dev/null; ccf $B/sh.json | tail -1; done; sleep 1
+uv run token-economics shadow report | grep -E '"pairs"|spend_today|max_usd'</pre></div>
+      <div class="expect"><div class="lbl">You should see in T1 (one line per request, no mirror), then in T3</div><pre>[HTTP 200]
+[HTTP 200]
+  "pairs": 6,
+  "spend_today_usd": "0.177516",
+  "max_usd_per_day": "0.15"</pre></div>
+      <div class="expect"><div class="lbl">You should see in T1</div><pre>fake provider: POST /v1/messages scenario=json id=msg_shadow_21
+fake provider: POST /v1/messages scenario=json id=msg_shadow_22</pre></div>
+    </div></li>
+  </ol>
+  <div class="note why"><span class="k">Why it matters</span><p>A real task has many calls and a policy can change what later calls look like. Shadow cannot judge that. What it can do is run a candidate on real traffic <em>without</em> consequences and tell you, per call, what it would have cost and whether it errors where the live call succeeded. It is the safety net before an advisory feature becomes enforced; success still comes from the eval harness only.</p></div>
+  <div class="note careful"><span class="k">Careful</span><p>A mirrored request is a one-step shadow: the candidate never runs its own tool loop. The mirror and the real call share a request id, and the lab's fake echoes the same message id for both. Shadow sampling is deterministic per conversation (a hash of the session id), so a whole session is mirrored or none of it. A broken <code>shadow.json</code> means disabled; a failed write is dropped; nothing here may raise into the request path. Tested only on the fake provider.</p></div>
+  <div class="note try"><span class="k">Explore</span><p><code>services/rollout/README.md</code> and <code>services/rollout/src/token_economics_svc_rollout/shadow.py</code>. The integration test is <code>test_a_sampled_request_is_mirrored_through_the_candidate_with_write_isolation</code> in <code>tests/integration/test_shadow.py</code>. Try <code>"tenants": ["acme"]</code> in <code>shadow.json</code>: empty lists mean all, a list restricts sampling.</p></div>
+</section>
+
+<!-- ============================================================ LAB 15 -->
+<section class="lab" id="lab-15">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 15</span><h2>Tests</h2>
+      <div class="tags"><span class="tag">pytest</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-15"> Done</label>
+  </div>
+  <p class="goal">Everything you just did by hand is also covered by tests. Run them, and use the table to find the test that matches each lab.</p>
+  <ol class="steps">
+    <li><div>
+      <p>The eleven feature packages, unit tests only (they run alone and need nothing running).</p>
+      <div class="code"><div class="term">T3</div><pre>uv run pytest -q features/max-tokens features/output-cap features/observation-masking features/context-clearing \
+  features/schema-deferral features/compaction-guard features/cache-planner features/cache-hit-monitor \
+  features/rules-router features/sticky-model features/switch-pricer 2&gt;&amp;1 | tail -3</pre></div>
+      <div class="expect"><div class="lbl">You should see (time will differ)</div><pre>........................................................................ [ 93%]
+..........                                                               [100%]
+154 passed in 0.68s</pre></div>
+    </div></li>
+    <li><div>
+      <p>The integration tests start a real gateway on a free local port with a fake provider; they do not use your lab gateway. <code>test_p2_features.py</code> switches every P2 feature on together and checks one request. <code>test_rewrite.py</code> covers Lab 1. <code>test_shadow.py</code> covers Lab 14.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run pytest -q tests/integration/test_p2_features.py tests/integration/test_rewrite.py tests/integration/test_shadow.py 2&gt;&amp;1 | tail -3</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>......                                                                   [100%]
+6 passed in 3.18s</pre></div>
+    </div></li>
+    <li><div>
+      <p>The services and statistics behind Labs 1, 13 and 14.</p>
+      <div class="code"><div class="term">T3</div><pre>uv run pytest -q services/eval services/rollout services/policy modules/stats 2&gt;&amp;1 | tail -3</pre></div>
+      <div class="expect"><div class="lbl">You should see</div><pre>........................................................................ [ 79%]
+...................                                                      [100%]
+91 passed in 9.51s</pre></div>
+    </div></li>
+    <li><div>
+      <p>One package alone, the way it ships: <code>uv run --package token-economics-feat-max-tokens pytest features/max-tokens</code>. The same for any package named in the table.</p>
+    </div></li>
+    <li><div>
+      <p>Which test covers which lab:</p>
+<div class="tbl"><table>
+<tr><th>Where</th><th>Test</th><th>Lab</th></tr>
+<tr><td><code>tests/integration/test_rewrite.py</code></td><td><code>test_an_enforced_rewrite_reaches_the_provider_with_a_correct_length</code></td><td>01 (enforced rewrite)</td></tr>
+<tr><td><code>tests/integration/test_rewrite.py</code></td><td><code>test_with_the_feature_advisory_or_off_the_provider_gets_the_original_bytes</code></td><td>01 (advisory, off)</td></tr>
+<tr><td><code>tests/integration/test_rewrite.py</code></td><td><code>test_a_killed_feature_sends_the_original_bytes_without_a_restart</code></td><td>01 (hot reload; the kill switch is P3)</td></tr>
+<tr><td><code>tests/integration/test_p2_features.py</code></td><td><code>test_all_p2_features_enforced_together_rewrite_one_request_and_it_still_succeeds</code></td><td>01 to 12, together</td></tr>
+<tr><td><code>tests/integration/test_p2_features.py</code></td><td><code>test_all_p2_features_advisory_send_the_original_bytes</code></td><td>01 (advisory)</td></tr>
+<tr><td><code>features/max-tokens</code></td><td><code>test_never_raises_max_tokens, test_model_ids_match_exactly</code></td><td>02</td></tr>
+<tr><td><code>features/max-tokens</code></td><td><code>test_does_not_rewrite_when_cap_would_not_exceed_the_thinking_budget</code></td><td>02 (thinking guard)</td></tr>
+<tr><td><code>features/output-cap</code></td><td><code>test_caps_an_oversized_string_result_keeping_head_and_tail</code></td><td>03</td></tr>
+<tr><td><code>features/output-cap</code></td><td><code>test_protected_tools_are_never_capped, test_error_results_are_never_capped, test_results_with_tracebacks_and_failures_are_never_capped</code></td><td>03</td></tr>
+<tr><td><code>features/observation-masking</code></td><td><code>test_masks_old_results_in_steps_above_the_trigger, test_no_change_at_or_below_min_events</code></td><td>04</td></tr>
+<tr><td><code>features/observation-masking</code></td><td><code>test_prefix_is_byte_identical_while_the_boundary_has_not_moved</code></td><td>04 (hashes)</td></tr>
+<tr><td><code>features/context-clearing</code></td><td><code>test_adds_context_management_with_plan_defaults, test_existing_context_management_is_left_alone</code></td><td>05</td></tr>
+<tr><td><code>features/schema-deferral</code></td><td><code>test_defers_non_core_tools_above_the_count_and_adds_search_tool, test_fires_on_schema_share_of_context</code></td><td>06</td></tr>
+<tr><td><code>features/schema-deferral</code></td><td><code>test_a_session_that_deferred_keeps_deferring_as_its_context_grows, test_harness_managed_tool_search_is_respected</code></td><td>06</td></tr>
+<tr><td><code>features/compaction-guard</code></td><td><code>test_a_big_drop_after_a_large_prompt_counts_as_a_compaction, test_allows_below_the_limit_and_refuses_at_three</code></td><td>07</td></tr>
+<tr><td><code>features/cache-planner</code></td><td><code>test_short_gaps_move_a_1h_breakpoint_down_to_5m, test_a_session_keeps_its_ttl_once_chosen</code></td><td>08</td></tr>
+<tr><td><code>features/cache-planner</code></td><td><code>test_gaps_of_ten_to_fifty_minutes_move_a_5m_breakpoint_up_to_1h</code></td><td>08 (the direction the lab cannot show)</td></tr>
+<tr><td><code>features/cache-hit-monitor</code></td><td><code>test_a_model_switch_is_reported_as_such, test_a_prompt_that_changed_within_the_ttl_is_a_prefix_miss</code></td><td>09</td></tr>
+<tr><td><code>features/cache-hit-monitor</code></td><td><code>test_a_large_reprocess_after_a_long_gap_is_a_ttl_miss, test_a_hit_rate_drop_alerts_once_per_caller_per_day</code></td><td>09</td></tr>
+<tr><td><code>features/rules-router</code></td><td><code>test_routes_at_conversation_start_and_notes_the_rule, test_later_turns_keep_the_routed_model</code></td><td>10</td></tr>
+<tr><td><code>features/rules-router</code></td><td><code>test_user_model_switch_stops_routing_for_that_conversation</code></td><td>10</td></tr>
+<tr><td><code>features/sticky-model</code></td><td><code>test_first_model_is_pinned_and_a_later_change_is_undone, test_pin_survives_a_restart</code></td><td>11</td></tr>
+<tr><td><code>features/switch-pricer</code></td><td><code>test_switch_that_does_not_pay_back_is_reverted_with_both_numbers, test_switch_that_pays_back_is_allowed_and_becomes_the_new_baseline</code></td><td>12</td></tr>
+<tr><td><code>services/eval/tests/unit</code></td><td><code>test_the_selftest_on_a_known_no_op_reports_no_difference, test_a_spec_that_is_not_tracked_by_git_is_refused</code></td><td>13</td></tr>
+<tr><td><code>modules/stats/tests/unit</code></td><td><code>test_identical_arms_report_no_difference, test_much_lower_success_fails_the_success_bound_even_when_cheaper</code></td><td>13</td></tr>
+<tr><td><code>tests/integration/test_shadow.py</code></td><td><code>test_a_sampled_request_is_mirrored_through_the_candidate_with_write_isolation</code></td><td>14</td></tr>
+</table></div>
+    </div></li>
+  </ol>
+  <div class="note why"><span class="k">Why it matters</span><p>The labs show behaviour with one fake provider and a human reading the output; the tests pin the same behaviour with assertions. When a lab step surprises you, find its test and read the Given / When / Then comments.</p></div>
+  <div class="note careful"><span class="k">Careful</span><p>All of this runs against fake providers. Nothing in P2 has seen real traffic or a live Claude Code session (<code>docs/P2-STATUS.md</code>).</p></div>
+</section>
+
+<!-- ============================================================ LAB 16 -->
+<section class="lab" id="lab-16">
+  <div class="lab-head">
+    <div class="title"><span class="num">LAB 16</span><h2>Clean up</h2>
+      <div class="tags"><span class="tag">stop everything</span></div></div>
+    <label class="done-toggle"><input type="checkbox" id="done-lab-16"> Done</label>
+  </div>
+  <p class="goal">Stop the servers, check the ports are free, and delete the lab state. Your real gateway and <code>~/.token-economics</code> were never involved.</p>
+  <ol class="steps">
+    <li><div>
+      <p>Stop the fake provider (T1) and the gateway (T2) with Ctrl-C. Then check the ports and remove the lab folder. No output from <code>lsof</code> means free.</p>
+      <div class="code"><div class="term">T3</div><pre>lsof -iTCP:8810 -iTCP:8811 -iTCP:8812 -sTCP:LISTEN   # should print nothing
+rm -rf ~/te-lab-p2</pre></div>
+    </div></li>
+  </ol>
+  <div class="note why"><span class="k">Why it matters</span><p><b>What P2 still needs</b> (<code>docs/P2-STATUS.md</code>):<ul><li>A private task set with hard cases, and paired results: no optimisation has shipped.</li><li>Verified API names for context clearing and schema deferral, and a live Claude Code session.</li><li>Router rungs 2 and 3, effort routing, instruction and prompt lint, a cache planner for OpenAI, Gemini and xAI.</li><li>Dashboard pages for rewrites, the cache monitor and the shadow report (the files exist; the admin app does not read them).</li></ul></p></div>
+  <div class="note try"><span class="k">Explore</span><p>Next: <code>docs/P3-STATUS.md</code> (canaries, kill switches, auto-rollback). Those build on Labs 1 and 14.</p></div>
+</section>
+
+  </main>
+</div>
+
+<footer>
+  <div class="wrap">Files: <code>docs/labs/p2/index.html</code> (this page), <code>lab.sh</code>, <code>make_body.py</code>, <code>synthetic_result.py</code>; the fake provider is the P0 one, <code>docs/labs/p0/fake_provider.py</code>. Expected outputs were captured on 2026-11-25 from branch <code>feat/p3-working-core</code>; ids, timestamps and hashes will differ. Your progress ticks are saved in this browser only.</div>
+</footer>
+
+
+<script>
+(function () {
+  var STORE = "te-p2-lab-done";
+  var done = {};
+  try { done = JSON.parse(localStorage.getItem(STORE) || "{}") || {}; } catch (e) { done = {}; }
+  var boxes = document.querySelectorAll('input[id^="done-"]');
+  var total = boxes.length;
+
+  function render() {
+    var n = 0;
+    boxes.forEach(function (box) {
+      var lab = box.id.replace("done-", "");
+      var item = document.querySelector('#toc li[data-lab="' + lab + '"]');
+      if (box.checked) n++;
+      if (item) item.classList.toggle("done", box.checked);
+    });
+    document.getElementById("progress-text").textContent = n + " of " + total + " labs done";
+    document.getElementById("progress-bar").style.width = (total ? (100 * n / total) : 0) + "%";
+  }
+
+  boxes.forEach(function (box) {
+    box.checked = !!done[box.id];
+    box.addEventListener("change", function () {
+      done[box.id] = box.checked;
+      try { localStorage.setItem(STORE, JSON.stringify(done)); } catch (e) { /* progress just isn't remembered */ }
+      render();
+    });
+  });
+  render();
+
+  document.querySelectorAll(".code").forEach(function (block) {
+    var pre = block.querySelector("pre");
+    var btn = document.createElement("button");
+    btn.className = "copy"; btn.type = "button"; btn.textContent = "Copy";
+    btn.addEventListener("click", function () {
+      var text = pre.innerText;
+      function ok() { btn.textContent = "Copied"; setTimeout(function () { btn.textContent = "Copy"; }, 1200); }
+      function fallback() {
+        var r = document.createRange(); r.selectNodeContents(pre);
+        var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+        btn.textContent = "Selected";
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(ok, fallback);
+      } else { fallback(); }
+    });
+    block.appendChild(btn);
+  });
+})();
+</script>
+</body>
+</html>
